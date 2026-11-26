@@ -41,7 +41,7 @@ test("Sin configurar acceso, el panel no publica datos privados", async t => {
 test("Panel con PostgreSQL: sesión, privacidad, cancelación, auditoría y bloqueo de intentos", {
     skip: process.env.PG_INTEGRATION !== "1"
 }, async t => {
-    const adminPool = require("../database");
+    const adminPool = require("../database/maintenance");
     const { Pool } = require("pg");
     const schema = "test_admin_" + randomUUID().replaceAll("-", "");
     const secret = randomBytes(48).toString("hex");
@@ -75,9 +75,10 @@ test("Panel con PostgreSQL: sesión, privacidad, cancelación, auditoría y bloq
     });
     try {
         await adminPool.query(`CREATE SCHEMA "${schema}"`);
-        pool = new Pool({ options: `-c search_path=${schema}`, connectionTimeoutMillis: 5000 });
+        pool = new Pool({ ...adminPool.options, password: adminPool.options.password, options: `-c search_path=${schema}`, connectionTimeoutMillis: 5000 });
         await pool.query(fs.readFileSync(path.join(__dirname, "../database/schema.sql"), "utf8"));
         await pool.query(fs.readFileSync(path.join(__dirname, "../database/migrations/002-admin-panel.sql"), "utf8"));
+        await pool.query(fs.readFileSync(path.join(__dirname, "../database/migrations/003-booking-workflow.sql"), "utf8"));
         const hash = await hashPassword(password);
         await pool.query("INSERT INTO admin_users(username, password_hash) VALUES ('prueba', $1)", [hash]);
         const reservation = await createPostgresStore(pool).create("2026-11-15", "2026-11-18", {

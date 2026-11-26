@@ -99,6 +99,8 @@ test("La web y sus archivos cargan; los archivos privados del proyecto no se pub
     assert.equal((await api.get("/script.js")).status, 200);
     assert.equal((await api.get("/style.css")).status, 200);
     assert.equal((await api.get("/availability.js")).status, 200);
+    assert.equal((await api.get('/booking-client.js')).status, 200);
+    assert.deepEqual(await (await api.get('/api/estado')).json(), { ready: true, simulated: true });
     assert.equal((await api.get("/server.js")).status, 404);
     assert.equal((await api.get("/package.json")).status, 404);
     assert.equal((await api.get("/.env")).status, 404);
@@ -126,9 +128,11 @@ test("Valida los datos del huésped y no los publica en ninguna respuesta", asyn
 });
 
 test("Si el almacenamiento falla, la API responde con error y no con fechas libres", async t => {
+    const logged = t.mock.method(console, 'error', () => {});
     const fail = async () => { throw Object.assign(new Error("detalle privado"), { code: "ECONNREFUSED" }); };
-    const api = await start(t, { store: { list: fail, isAvailable: fail, create: fail } });
+    const api = await start(t, { store: { check: fail, list: fail, isAvailable: fail, create: fail } });
     for (const response of [
+        await api.get('/api/estado'),
         await api.get("/api/reservas"),
         await api.get("/api/disponibilidad?checkIn=2026-11-15&checkOut=2026-11-18"),
         await api.post({ checkIn: "2026-11-15", checkOut: "2026-11-18" })
@@ -138,4 +142,5 @@ test("Si el almacenamiento falla, la API responde con error y no con fechas libr
         assert.equal(data.available, undefined);
         assert.equal(data.error.includes("detalle privado"), false);
     }
+    assert.equal(logged.mock.callCount(), 4);
 });

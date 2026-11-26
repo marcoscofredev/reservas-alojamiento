@@ -6,6 +6,7 @@
     <title>El Durazno alojamiento y reservas</title>
     <link rel="stylesheet" href="style.css">
     <script src="availability.js" defer></script>
+    <script src="booking-client.js" defer></script>
     <script src="script.js" defer></script>
     <script src="gallery.js" defer></script>
 </head>
@@ -37,7 +38,7 @@
                 <p class="eyebrow">Elegí tu próxima escapada</p>
                 <h2 id="titulo-disponibilidad">Disponibilidad</h2>
                 <p>Elegí una fecha de entrada y otra de salida. Podés llegar el mismo día en que termina otra estadía.</p>
-                <p class="demo-note"><strong>Calendario de prueba.</strong> Las reservas simuladas se guardan en la base de datos y se conservan al reiniciar el servidor. No hay cobros ni reservas reales.</p>
+                <p class="demo-note"><strong>Entorno local de prueba.</strong> Los precios y pagos son simbólicos: no transfieras dinero ni ingreses tarjetas. Las solicitudes pendientes vencen si no se confirman.</p>
             </div>
             <div class="booking-panel">
                 <div class="calendar" id="calendario" hidden>
@@ -67,6 +68,7 @@
                     <button class="text-button" type="button" id="limpiar-fechas">Borrar fechas</button>
                 </div>
                 <p id="resultado-disponibilidad" class="booking-result" role="status" aria-live="polite" aria-atomic="true"></p>
+                <button id="actualizar-disponibilidad" class="text-button" type="button">Actualizar disponibilidad</button>
                 <div id="reserva-acciones" class="reservation-actions" hidden>
                     <form id="form-reserva" aria-labelledby="titulo-datos-huesped" aria-describedby="nota-datos-huesped">
                         <h3 id="titulo-datos-huesped">Datos de quien reserva</h3>
@@ -79,12 +81,28 @@
                             <input type="email" id="reserva-correo" name="email" autocomplete="email" maxlength="254" required>
                             <label for="reserva-telefono">Teléfono (opcional)</label>
                             <input type="tel" id="reserva-telefono" name="phone" autocomplete="tel" maxlength="30">
+                            <p class="small-note" id="reserva-total"></p>
+                            <label for="reserva-medio">Medio de pago de prueba</label>
+                            <select id="reserva-medio" name="method">
+                                <option value="online">Pago online simulado</option>
+                                <option value="transfer">Transferencia con revisión del dueño</option>
+                            </select>
                             <button type="submit" id="guardar-reserva">Guardar reserva</button>
                         </fieldset>
-                        <p class="small-note">Las fechas quedarán guardadas y se marcarán como ocupadas. No se envían correos automáticos.</p>
+                        <p class="small-note">El importe se calcula por cada noche. Viernes y sábado usan la tarifa de fin de semana. No se envían correos automáticos.</p>
                     </form>
                 </div>
                 <p id="resultado-reserva" class="booking-result" role="status" aria-live="polite" aria-atomic="true"></p>
+                <section id="pago-simulado" aria-labelledby="titulo-pago" hidden>
+                    <h3 id="titulo-pago">Simulador de pago</h3>
+                    <p id="pago-descripcion" class="small-note" role="status"></p>
+                    <div id="pago-controles" class="payment-controls">
+                        <button type="button" data-payment-status="approved">Simular aprobado</button>
+                        <button type="button" data-payment-status="pending">Simular pendiente</button>
+                        <button type="button" data-payment-status="rejected">Simular rechazado</button>
+                        <button type="button" id="actualizar-pago" class="text-button">Actualizar estado</button>
+                    </div>
+                </section>
                 <noscript>Para consultar fechas, activá JavaScript en tu navegador. El calendario es una demostración.</noscript>
             </div>
         </section>
@@ -262,7 +280,7 @@
             <h3>¿Cuál es la estadía mínima?</h3>
             <p>La estadía mínima es de una noche. El ingreso se realiza a partir de las 14:00 del día de llegada y la salida hasta las 11:00 del día siguiente.</p>
             <h3>¿Cómo se realiza una reserva?</h3>
-            <p>Para reservar, primero consultá la disponibilidad para las fechas de tu viaje. Se solicita una seña del 50 % del total de la estadía. Para reservas de mayor importe, las condiciones de la seña se coordinan directamente con el alojamiento antes de realizar el pago.</p>
+            <p>En esta versión local podés consultar fechas y practicar una solicitud con el pago total simulado. No se realizan cobros ni reservas comerciales. Para una estadía real, coordiná las condiciones directamente con el alojamiento.</p>
             <h3>¿Qué medios de pago se aceptan?</h3>
             <p>Aceptamos transferencias a nuestras cuentas de Mercado Pago y Naranja. Los datos de la cuenta se facilitan de forma privada al coordinar la reserva.</p>
             </div>

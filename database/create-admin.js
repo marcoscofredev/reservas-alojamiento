@@ -2,8 +2,11 @@ const path = require("node:path");
 const fs = require("node:fs");
 const readline = require("node:readline/promises");
 const { randomBytes } = require("node:crypto");
-const pool = require("../database");
+const pool = require("./maintenance");
 const { hashPassword } = require("../admin-password");
+// La conexión de mantenimiento no carga los secretos de la aplicación en process.env.
+// Leemos la configuración local para conservar la clave de sesión al agregar otro usuario.
+if (fs.existsSync(path.join(__dirname, '../.env'))) process.loadEnvFile(path.join(__dirname, '../.env'));
 
 function hiddenQuestion(prompt) {
     return new Promise((resolve, reject) => {

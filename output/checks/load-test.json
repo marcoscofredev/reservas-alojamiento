@@ -1,0 +1,29 @@
+{
+  "at": "2026-11-26T17:12:28.988Z",
+  "activeReservations": 30,
+  "historicalReservations": 2000,
+  "capacity": {
+    "requests": 2000,
+    "concurrency": 40,
+    "failures": 0,
+    "statuses": {
+      "200": 2000
+    },
+    "elapsedSeconds": 1.47,
+    "medianMs": 23.61,
+    "p95Ms": 39.56
+  },
+  "protection": {
+    "requests": 2000,
+    "concurrency": 40,
+    "failures": 0,
+    "statuses": {
+      "200": 120,
+      "429": 1880
+    },
+    "elapsedSeconds": 0.73,
+    "medianMs": 12.65,
+    "p95Ms": 25.12
+  },
+  "scope": "Servidor HTTP y PostgreSQL locales; cuota ampliada solo en el arnés; no equivale a 2000 usuarios simultáneos."
+}

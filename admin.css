@@ -18,6 +18,13 @@
 .reservation-card dd { margin: 0; overflow-wrap: anywhere; }
 .reservation-card .small-note { margin-bottom: 0; }
 .admin-pagination { margin-top: 28px; }
+.admin-tools { padding: 20px 24px; background: white; border: 1px solid var(--line); margin: 20px 0; border-radius: 4px; }
+.admin-tools summary { cursor: pointer; color: var(--green); font-weight: 600; }
+.admin-tools[open] summary { margin-bottom: 24px; }
+.admin-tools form { max-width: 540px; }
+.admin-tools input[type='checkbox'] { display: inline-block; width: auto; margin: 0 8px 16px 0; }
+.admin-tools .calendar-day { cursor: default; }
+.reservation-card .payment-controls { margin-top: 16px; }
 .cancel-reservation { color: #743d25; border-color: #bf9b86; background: #fff; }
 .cancel-reservation:hover { color: #fff; background: #743d25; }
 @media (max-width: 540px) {

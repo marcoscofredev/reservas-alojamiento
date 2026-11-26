@@ -42,7 +42,44 @@
                 <h2 id="reservations-title">Reservas</h2>
                 <button type="button" id="refresh-reservations">Actualizar</button>
             </div>
-            <p class="demo-note">Modo de prueba. Todavía no se gestionan pagos ni avisos. La cancelación desde este panel está habilitada para las reservas de prueba y libera sus noches.</p>
+            <p class="demo-note">Entorno local y simbólico. Los pagos online se simulan: no hay cobros reales ni envío de correos. Confirmá transferencias ficticias para practicar; cuando se activen cobros reales, habrá que comprobar el ingreso en la cuenta del dueño.</p>
+            <details class="admin-tools">
+                <summary>Tarifas y medios de pago</summary>
+                <form id="settings-form">
+                    <label for="weekday-price">Noche de domingo a jueves (ARS simbólicos)</label>
+                    <input id="weekday-price" type="number" min="1" max="1000000" step="0.01" required>
+                    <label for="weekend-price">Noche de viernes y sábado (ARS simbólicos)</label>
+                    <input id="weekend-price" type="number" min="1" max="1000000" step="0.01" required>
+                    <label for="hold-minutes">Plazo para confirmar la solicitud (minutos)</label>
+                    <input id="hold-minutes" type="number" min="5" max="1440" step="1" required>
+                    <label><input type="checkbox" id="online-enabled"> Habilitar nuevos pagos online simulados</label>
+                    <label><input type="checkbox" id="transfer-enabled"> Habilitar transferencias de prueba</label>
+                    <p class="small-note">Pausar nuevos pagos online no impide verificar los pagos que ya estaban en curso.</p>
+                    <button type="submit">Guardar configuración</button>
+                </form>
+            </details>
+            <details class="admin-tools">
+                <summary>Cargar reserva manual o bloquear fechas</summary>
+                <form id="manual-form">
+                    <label for="manual-in">Entrada</label><input id="manual-in" type="date" required>
+                    <label for="manual-out">Salida</label><input id="manual-out" type="date" required>
+                    <label><input id="manual-block" type="checkbox"> Bloqueo por mantenimiento o uso del dueño</label>
+                    <label for="manual-name">Nombre y apellido (para reserva manual)</label><input id="manual-name" maxlength="120" required>
+                    <label for="manual-email">Correo (para reserva manual)</label><input id="manual-email" type="email" maxlength="254" required>
+                    <label for="manual-phone">Teléfono opcional</label><input id="manual-phone" type="tel" maxlength="30">
+                    <label for="manual-note">Nota interna opcional</label><input id="manual-note" maxlength="1000">
+                    <button type="submit">Guardar reserva o bloqueo</button>
+                </form>
+            </details>
+            <details class="admin-tools">
+                <summary>Calendario de ocupación</summary>
+                <label for="occupancy-month">Mes</label><input id="occupancy-month" type="month">
+                <p class="small-note">Incluye estadías, solicitudes aún vigentes y bloqueos. El día de salida no ocupa una noche.</p>
+                <table class="calendar-table" aria-label="Ocupación del alojamiento">
+                    <thead><tr><th scope="col">Lu</th><th scope="col">Ma</th><th scope="col">Mi</th><th scope="col">Ju</th><th scope="col">Vi</th><th scope="col">Sá</th><th scope="col">Do</th></tr></thead>
+                    <tbody id="occupancy-days"></tbody>
+                </table>
+            </details>
             <div class="admin-filters">
                 <label for="reservation-filter">Mostrar</label>
                 <select id="reservation-filter">

@@ -1,12 +1,14 @@
 # Plan de revisión de El Durazno
 
-Plan iniciado el 29 de octubre de 2026. Estado actualizado el 30 de octubre.
+Plan iniciado el 29 de octubre de 2026. Actualización principal: 26 de noviembre.
+
+El propietario aportó el PDF completo del sistema de reservas y definió una versión local con pagos simbólicos, priorizando seguridad, estabilidad y código organizado. Ver [la comprobación actual de sus doce entregas](estado-plan-local.md) y [la guía del dueño](guia-dueno-local.md). El orden visual de este documento queda subordinado a esa prioridad: rediseño, menú móvil y preguntas desplegables se posponen.
 
 Se retocaron las 14 fotos y se incorporó la galería ampliable y la portada aprobada. El propietario confirmó que ampliar, avanzar y cerrar funcionan. Ver [la entrega de fotos y galería](galeria-retocada.md). También se completó una limpieza focalizada del código y se repitió la revisión de seguridad: [cambios y verificación](limpieza-codigo.md). El menú móvil y las preguntas desplegables siguen pendientes. Los cambios de composición de la galería se postergaron por decisión del propietario.
 
 ## Base comprobada
 
-El propietario probó crear y cancelar reservas y comprobar la liberación de noches. La última suite pasó 54 pruebas, con PostgreSQL y acceso privado. La web conserva su identidad clara, verde oscuro y títulos con Georgia.
+El propietario probó crear y cancelar reservas y comprobar la liberación de noches. La última suite pasó 69 pruebas, con PostgreSQL, acceso privado y pagos simulados. La web conserva su identidad clara, verde oscuro y títulos con Georgia.
 
 ## 1. Galería y navegación
 
@@ -37,7 +39,7 @@ La limpieza conservará las validaciones y la protección contra superposición.
 
 Ya existen sesiones con expiración, contraseña con scrypt, protección CSRF, límites de solicitudes y respuestas públicas sin datos del huésped. El panel no necesita una reconstrucción de esas defensas.
 
-Prioridades reales: sustituir el usuario de base con privilegios de administrador por uno limitado; configurar HTTPS y el hosting; definir recuperación de acceso y respaldos; y diseñar vencimiento de solicitudes pendientes para que fechas sin pago no queden bloqueadas indefinidamente.
+Ya se separó una cuenta limitada para la web, se implementaron vencimientos de solicitudes nuevas y se verificaron respaldo y restauración local. Para producción quedan HTTPS/hosting, recuperación de acceso, copias externas protegidas y conexión real del proveedor de pagos.
 
 ## 5. Pagos y avisos, después
 
@@ -55,4 +57,4 @@ Revisar en computadora y celular que no haya desplazamiento horizontal, que se n
 - [Galería de Tierra Patagonia](https://tierrapatagonia.com/gallery/): referencia de fotografía de alojamiento y separación de información de destino, estadía y contacto.
 - [Guía W3C para carruseles accesibles](https://www.w3.org/WAI/tutorials/carousels/): controles, teclado y manejo del movimiento.
 
-Siguiente entrega propuesta: menú móvil y preguntas frecuentes más cómodas, manteniendo el estilo actual. Las prioridades de seguridad antes de publicar siguen abiertas; pagos y avisos son una etapa separada.
+Siguiente revisión con el dueño: validar la versión local y luego decidir los ajustes visuales. Cobros reales, publicación externa y avisos se habilitan en una etapa posterior, con presupuesto y configuración aprobados.

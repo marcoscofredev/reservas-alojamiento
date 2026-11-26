@@ -1,5 +1,25 @@
 # Revisión funcional y de seguridad
 
+## Estado actual: 26 de noviembre de 2026
+
+La versión local ahora cuenta con 69 pruebas aprobadas, ESLint sin errores y auditoría de dependencias sin vulnerabilidades conocidas. Se comprobaron solicitudes y pagos simulados, importes alterados, tokens ajenos, avisos falsos/antiguos/repetidos y veinte intentos simultáneos desde dos pools para la única cabaña. Solo se creó una estadía.
+
+Se resolvieron dos hallazgos del informe histórico: la web ya usa una cuenta PostgreSQL sin privilegios administrativos y las solicitudes nuevas tienen vencimiento. La cuenta web no puede crear/modificar usuarios del panel ni borrar reservas. La conexión de mantenimiento quedó en `.env.maintenance`, ignorado por Git y separado de la configuración que carga la web. Las reservas antiguas de demostración se conservaron, sin vencimiento retroactivo.
+
+Las pruebas automáticas usan servidores y esquemas temporales. El panel se probó en navegador con una cuenta ficticia y base desechable, sin pedir la contraseña del dueño. La prueba de la página pública agregó una solicitud ficticia, luego rechazada y cancelada; sus noches quedaron libres. No se modificaron las reservas anteriores.
+
+El total se calcula en centavos enteros en el servidor y se verifica antes de apartar fechas. La conciliación usa transacciones y el reloj de PostgreSQL; un pago tardío requiere revisión y no recupera una estadía ocupada por otra persona. La página conserva solo un token temporal de acceso a su solicitud, no datos del huésped en el almacenamiento del navegador.
+
+El servidor comprueba estructura, configuración y permisos antes de anunciar que está listo. Las peticiones web tienen tiempos máximos. Se verificaron respaldo y restauración en una base temporal separada. También se midieron 2.000 consultas con 40 en paralelo sin fallos y otra ráfaga de 2.000 con los límites normales: 120 atendidas y 1.880 bloqueadas como se esperaba. No se evaluaron 2.000 usuarios simultáneos.
+
+**Límites pendientes:** el proveedor actual es un simulador local y no una integración activa con Mercado Pago, ni siquiera su sandbox. No procesa tarjetas ni acredita dinero; se impide iniciarlo en modo producción. Antes de publicar faltan checkout real con credenciales del dueño, verificación del receptor y del pago en el proveedor, HTTPS/hosting, política de devoluciones, recuperación de acceso y copias externas protegidas. El límite por IP no reemplaza la verificación del solicitante ni un control distribuido de abuso.
+
+Ver [estado de las doce entregas](estado-plan-local.md) y [guía actual del dueño](guia-dueno-local.md). Las copias contienen datos privados y no deben publicarse. Ninguna de estas pruebas certifica ausencia total de vulnerabilidades.
+
+## Historial de la revisión de octubre
+
+Los hallazgos y cantidades de pruebas que siguen corresponden al estado anterior; para el resultado vigente usar la sección anterior y el informe del plan local.
+
 Revisión inicial: 29 de octubre de 2026. Actualizada el 30 de octubre de 2026. Alcance: código y dependencias de esta versión, API local, calendario, panel, galería y almacenamiento PostgreSQL. No es una certificación ni una prueba de un alojamiento publicado; no incluye firewall, sistema operativo, servidor de correo ni infraestructura de hosting.
 
 El panel privado permite consultar y cancelar reservas de prueba. Ver [su configuración y alcance](panel-privado.md). Pagos y confirmación comercial siguen pendientes. La limpieza del 30 de octubre separa las rutas del panel en `admin-routes.js` del archivo público `admin-client.js`; las rutas de la API y sus controles de acceso se conservan.

@@ -11,6 +11,7 @@ const guestPhone = document.getElementById("reserva-telefono");
 let verifiedSelection = null;
 let reservationInFlight = false;
 let reservations = [];
+let reservationsRequestId = 0;
 let limits = Availability.getDateLimits();
 const calendar = document.getElementById("calendario");
 const monthTitle = document.getElementById("mes-calendario");
@@ -164,7 +165,7 @@ async function updateResult() {
 
     try {
         const query = new URLSearchParams({ checkIn, checkOut });
-        const response = await fetch(`/api/disponibilidad?${query}`, { cache: "no-store" });
+        const response = await fetch(`/api/disponibilidad?${query}`, { cache: "no-store", signal: AbortSignal.timeout(10000) });
         const data = await response.json();
 
         if (
@@ -187,6 +188,8 @@ async function updateResult() {
         ) {
             throw new Error("Respuesta inválida.");
         }
+        if (data.quote && (!Number.isInteger(data.quote.amountCents) || data.quote.amountCents <= 0 ||
+            data.quote.currency !== 'ARS' || data.quote.nights !== data.nights)) throw new Error('Cotización inválida.');
 
         if (!data.available) {
             showResult(
@@ -205,7 +208,8 @@ async function updateResult() {
             "Consulta de prueba: no confirma una reserva real.",
             "success"
         );
-        verifiedSelection = { checkIn, checkOut };
+        verifiedSelection = { checkIn, checkOut, ...(data.quote ? { quote: data.quote } : {}) };
+        if (data.quote && window.BookingFlow) window.BookingFlow.showQuote(data.quote);
         reservationActions.hidden = false;
     } catch {
         if (
@@ -244,9 +248,21 @@ reservationForm.addEventListener("submit", async function (event) {
     reservationResult.textContent = "Enviando la solicitud de prueba...";
 
     try {
+        if (requested.quote && window.BookingFlow) {
+            await window.BookingFlow.reserve(requested);
+            created = true;
+            reservationForm.reset();
+            verifiedSelection = null;
+            reservationActions.hidden = true;
+            selection.checkIn = '';
+            selection.checkOut = '';
+            await loadReservations();
+            return;
+        }
         const response = await fetch("/api/reservas", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(10000),
             body: JSON.stringify(requested)
         });
         const data = await response.json();
@@ -280,13 +296,13 @@ reservationForm.addEventListener("submit", async function (event) {
         selection.checkIn = "";
         selection.checkOut = "";
         await loadReservations();
-    } catch {
+    } catch (error) {
         verifiedSelection = null;
         reservationActions.hidden = true;
         reservationResult.dataset.state = created ? "success" : "error";
         reservationResult.textContent = created
             ? "La reserva quedó guardada, pero no pudimos actualizar el calendario. Recargá la página."
-            : "No pudimos completar la solicitud. Volvé a consultar disponibilidad antes de intentar nuevamente.";
+            : error.publicMessage || "No pudimos completar la solicitud. Volvé a consultar disponibilidad antes de intentar nuevamente.";
         showResult("Volvé a consultar disponibilidad o recargá la página antes de continuar.", "error");
     } finally {
         calendar.inert = false;
@@ -297,40 +313,53 @@ reservationForm.addEventListener("submit", async function (event) {
     }
 });
 window.addEventListener("pageshow", () => {
-    if (!calendar.hidden) {
-        renderCalendar();
-        updateResult();
+    if (!calendar.hidden && !reservationInFlight) {
+        loadReservations().catch(() => showResult('No pudimos actualizar las fechas. Recargá la página.', 'error'));
     }
 });
+document.getElementById('actualizar-disponibilidad')?.addEventListener('click', () => {
+    if (reservationInFlight) return;
+    loadReservations().catch(() => showResult('No pudimos cargar las fechas. Volvé a intentar.', 'error'));
+});
+window.addEventListener('booking-updated', () => loadReservations().catch(() => {
+    calendar.hidden = true;
+    showResult('No pudimos actualizar las fechas. Recargá la página.', 'error');
+}));
 async function loadReservations() {
+    const requestId = ++reservationsRequestId;
     calendar.hidden = true;
     reservationActions.hidden = true;
     verifiedSelection = null;
     showResult("Cargando disponibilidad...");
 
-    const response = await fetch("/api/reservas", { cache: "no-store" });
+    try {
+        const response = await fetch("/api/reservas", { cache: "no-store", signal: AbortSignal.timeout(10000) });
 
-    if (!response.ok) {
-        throw new Error("No se pudieron obtener las reservas.");
+        if (!response.ok) {
+            throw new Error("No se pudieron obtener las reservas.");
+        }
+
+        const data = await response.json();
+        if (requestId !== reservationsRequestId) return;
+
+        if (!Array.isArray(data) || data.some(reservation =>
+            !reservation ||
+            typeof reservation.checkIn !== "string" ||
+            typeof reservation.checkOut !== "string" ||
+            !Number.isFinite(Availability.nights(reservation.checkIn, reservation.checkOut)) ||
+            Availability.nights(reservation.checkIn, reservation.checkOut) <= 0
+        )) {
+            throw new Error("El servidor no devolvió una lista de reservas.");
+        }
+
+        reservations = data;
+
+        renderCalendar();
+        updateResult();
+        calendar.hidden = false;
+    } catch (error) {
+        if (requestId === reservationsRequestId) throw error;
     }
-
-    const data = await response.json();
-
-    if (!Array.isArray(data) || data.some(reservation =>
-        !reservation ||
-        typeof reservation.checkIn !== "string" ||
-        typeof reservation.checkOut !== "string" ||
-        !Number.isFinite(Availability.nights(reservation.checkIn, reservation.checkOut)) ||
-        Availability.nights(reservation.checkIn, reservation.checkOut) <= 0
-    )) {
-        throw new Error("El servidor no devolvió una lista de reservas.");
-    }
-
-    reservations = data;
-
-    renderCalendar();
-    updateResult();
-    calendar.hidden = false;
 }
 
 loadReservations().catch(function (error) {

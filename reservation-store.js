@@ -1,23 +1,27 @@
 const { randomUUID } = require("node:crypto");
 const Availability = require("./availability");
+const { activeStatusSql, expirePendingReservations } = require('./reservation-state');
 
 function createPostgresStore(pool) {
     return {
+        async check() { await pool.query('SELECT id, check_in, check_out, status, guest_name, guest_email, guest_phone FROM reservations LIMIT 0'); },
         async list() {
+            await expirePendingReservations(pool);
             const result = await pool.query(`
                 SELECT to_char(check_in, 'YYYY-MM-DD') AS "checkIn",
                        to_char(check_out, 'YYYY-MM-DD') AS "checkOut"
                 FROM reservations
-                WHERE status IN ('demo', 'confirmed')
+                WHERE status IN (${activeStatusSql})
                 ORDER BY check_in, check_out
             `);
             return result.rows;
         },
         async isAvailable(checkIn, checkOut) {
+            await expirePendingReservations(pool);
             const result = await pool.query(`
                 SELECT NOT EXISTS (
                     SELECT 1 FROM reservations
-                    WHERE status IN ('demo', 'confirmed')
+                    WHERE status IN (${activeStatusSql})
                       AND check_in < $2::date AND check_out > $1::date
                 ) AS available
             `, [checkIn, checkOut]);
@@ -40,6 +44,7 @@ function createPostgresStore(pool) {
 function createMemoryStore(initialReservations = []) {
     const reservations = initialReservations.map(reservation => ({ ...reservation }));
     return {
+        async check() {},
         async list() {
             return reservations.map(({ checkIn, checkOut }) => ({ checkIn, checkOut }));
         },

@@ -31,7 +31,7 @@ class Element {
 }
 async function loadCalendar(options = {}) {
     const elements = Object.fromEntries(["resultado-disponibilidad",
-        "calendario", "mes-calendario", "dias-calendario", "ayuda-calendario", "mes-anterior", "mes-siguiente", "limpiar-fechas", "form-reserva", "campos-reserva", "reserva-nombre", "reserva-correo", "reserva-telefono", "reserva-acciones", "guardar-reserva", "resultado-reserva"].map(id => [id, new Element()]));
+        "calendario", "mes-calendario", "dias-calendario", "ayuda-calendario", "mes-anterior", "mes-siguiente", "limpiar-fechas", "actualizar-disponibilidad", "form-reserva", "campos-reserva", "reserva-nombre", "reserva-correo", "reserva-telefono", "reserva-acciones", "guardar-reserva", "resultado-reserva"].map(id => [id, new Element()]));
     elements["reserva-nombre"].value = "Huésped de prueba";
     elements["reserva-correo"].value = "huesped@example.com";
     elements["reserva-telefono"].value = "+54 2942 123456";
@@ -56,7 +56,7 @@ async function loadCalendar(options = {}) {
         { checkIn: "2026-11-20", checkOut: "2026-11-25" }
     ];
     const context = vm.createContext({
-        Date: FixedDate, Intl, URLSearchParams,
+        Date: FixedDate, Intl, URLSearchParams, AbortSignal,
         console: { error() {} },
         fetch: async (url, config = {}) => {
             requests.push({ url, method: config.method || "GET", body: config.body });
@@ -107,7 +107,7 @@ async function loadCalendar(options = {}) {
 }
 
 test("Se abre en el mes actual, limita la navegación y marca el pasado", async () => {
-    const { elements, day, selection, settle } = await loadCalendar();
+    const { elements, day } = await loadCalendar();
     assert.equal(elements.calendario.hidden, false);
     assert.equal(elements["mes-anterior"].disabled, true);
     assert.equal(day("2026-10-26").disabled, true);
@@ -185,11 +185,22 @@ test("Selecciona una estadía que cruza de mes y llega al límite de un año", a
 });
 
 test("Usa los datos del servidor y no mantiene una copia de las reservas anteriores", async () => {
-    const { elements, day, settle } = await loadCalendar({ data: [{ checkIn: "2026-11-16", checkOut: "2026-11-19" }] });
+    const { elements, day } = await loadCalendar({ data: [{ checkIn: "2026-11-16", checkOut: "2026-11-19" }] });
     elements["mes-siguiente"].click();
     assert.equal(day("2026-11-10").disabled, false);
     assert.equal(day("2026-11-16").disabled, true);
     assert.equal(day("2026-11-19").disabled, false);
+});
+test('Actualizar disponibilidad incorpora reservas nuevas sin recargar toda la página', async () => {
+    const data = [];
+    const { elements, day, settle } = await loadCalendar({ data });
+    elements['mes-siguiente'].click();
+    assert.equal(day('2026-11-10').disabled, false);
+    data.push({ checkIn: '2026-11-10', checkOut: '2026-11-12' });
+    elements['actualizar-disponibilidad'].click();
+    await settle();
+    assert.equal(day('2026-11-10').disabled, true);
+    assert.equal(day('2026-11-12').disabled, false);
 });
 test("Mientras carga, no ofrece un calendario vacío ni borra el mensaje al mostrar la página", async () => {
     const { elements, windowHandlers, finishLoading } = await loadCalendar({ deferred: true });
@@ -212,7 +223,7 @@ test("Si falla la red, HTTP o los datos, oculta el calendario y conserva el erro
     }
 });
 test("Una respuesta vacía válida permite elegir fechas", async () => {
-    const { elements, day, settle } = await loadCalendar({ data: [] });
+    const { elements, day } = await loadCalendar({ data: [] });
     elements["mes-siguiente"].click();
     assert.equal(day("2026-11-10").disabled, false);
     assert.equal(elements.calendario.hidden, false);

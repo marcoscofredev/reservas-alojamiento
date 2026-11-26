@@ -4,17 +4,27 @@ const { createPostgresStore } = require("./reservation-store");
 const { validateGuest } = require("./guest");
 const { configureSecurity } = require("./security");
 const { mountAdmin } = require("./admin-routes");
+const { createBookingStore } = require("./booking-store");
+const { mountBookingRoutes } = require("./booking-routes");
 
-function createApp({ store, admin, now = () => new Date() } = {}) {
+function createApp({ store, admin, commerce, security, now = () => new Date() } = {}) {
     if (!store) {
         const pool = require("./database");
         store = createPostgresStore(pool);
+        commerce ??= { bookings: createBookingStore(pool), secret: process.env.SESSION_SECRET };
         if (admin === undefined) admin = { pool, secret: process.env.SESSION_SECRET };
     }
     const app = express();
-    configureSecurity(app);
+    configureSecurity(app, security);
     app.use(express.json({ limit: "4kb" }));
-    mountAdmin(app, admin);
+    if (commerce && process.env.NODE_ENV === 'production') throw new Error('Los pagos simulados solo se habilitan en el entorno local de pruebas.');
+    if (commerce) mountBookingRoutes(app, commerce.bookings, { secret: commerce.secret, now });
+    mountAdmin(app, admin, commerce?.bookings, now);
+
+    app.get('/api/estado', async (req, res) => {
+        await store.check();
+        res.json({ ready: true, simulated: true });
+    });
 
     app.get("/api/reservas", async function (req, res) {
         res.json(await store.list());
@@ -40,14 +50,17 @@ function createApp({ store, admin, now = () => new Date() } = {}) {
 
         const available = await store.isAvailable(checkIn, checkOut);
 
+        const quote = commerce ? await commerce.bookings.quote(checkIn, checkOut) : undefined;
         res.json({
             available,
             nights: Availability.nights(checkIn, checkOut),
-            demo: true
+            demo: true,
+            ...(quote ? { quote, simulated: true } : {})
         });
     });
 
     app.post("/api/reservas", async function (req, res) {
+        if (commerce) return res.status(410).json({ error: 'Actualizá la página para usar el nuevo flujo de solicitudes.' });
         if (!req.is("application/json")) {
             res.status(415).json({ error: "Enviá la solicitud en formato JSON." });
             return;
@@ -87,7 +100,7 @@ function createApp({ store, admin, now = () => new Date() } = {}) {
         res.sendFile("index.html", { root: __dirname });
     });
     app.get(
-        ["/style.css", "/script.js", "/availability.js", "/gallery.js"],
+        ["/style.css", "/script.js", "/availability.js", "/gallery.js", "/booking-client.js"],
         function (req, res) {
             res.sendFile(req.path.slice(1), { root: __dirname });
         }
@@ -99,12 +112,17 @@ function createApp({ store, admin, now = () => new Date() } = {}) {
     });
 
     app.use(function (error, req, res, next) {
+        if (res.headersSent) return next(error);
         if (error.type === "entity.parse.failed") {
             res.status(400).json({ error: "El contenido JSON no es válido." });
             return;
         }
         if (error.type === "entity.too.large") {
             res.status(413).json({ error: "La solicitud es demasiado grande." });
+            return;
+        }
+        if (Number.isInteger(error.status) && error.status >= 400 && error.status < 500) {
+            res.status(error.status).json({ error: 'La solicitud no es válida o el recurso no está disponible.' });
             return;
         }
         console.error("No se pudo completar la operación:", error.code || error.name);
@@ -115,8 +133,14 @@ function createApp({ store, admin, now = () => new Date() } = {}) {
 }
 
 if (require.main === module) {
-    createApp().listen(3000, "127.0.0.1", function () {
-        console.log("Servidor listo en http://127.0.0.1:3000");
+    require('./startup').startServer().catch(error => {
+        const message = error.code === 'EADDRINUSE' ? 'El puerto ya está en uso. No inicies dos servidores en el mismo puerto.'
+            : error.code === 'ECONNREFUSED' ? 'PostgreSQL no responde. Comprobá que el servicio esté iniciado.'
+            : error.code === '28P01' ? 'No se pudo autenticar la conexión a PostgreSQL.'
+            : error.code === '42P01' || error.code === '42703' ? 'La base necesita actualizarse: ejecutá npm.cmd run db:migrate.'
+            : error.message;
+        console.error('No se pudo iniciar El Durazno:', message);
+        process.exitCode = 1;
     });
 }
 

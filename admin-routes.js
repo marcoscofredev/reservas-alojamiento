@@ -5,8 +5,12 @@ const { rateLimit } = require("express-rate-limit");
 const { randomBytes, timingSafeEqual } = require("node:crypto");
 const { hashPassword, verifyPassword } = require("./admin-password");
 const { createAdminStore } = require("./admin-store");
+const Availability = require('./availability');
+const { validateGuest } = require('./guest');
+const { uuidPattern } = require('./booking-store');
+const { activeStatusSql } = require('./reservation-state');
 
-function mountAdmin(app, config) {
+function mountAdmin(app, config, bookings, now = () => new Date()) {
     app.get(["/admin", "/admin/"], (req, res) => {
         res.set("Cache-Control", "no-store");
         res.sendFile("admin.html", { root: __dirname });
@@ -71,6 +75,7 @@ function mountAdmin(app, config) {
     });
     router.get("/session", (req, res) => res.json({ username: req.admin.username, csrfToken: req.session.csrf }));
     router.get("/reservas", async (req, res) => {
+        if (bookings) await bookings.expire();
         const { status = "active", limit = "25", offset = "0" } = req.query;
         if (!["active", "cancelled", "all"].includes(status) || typeof limit !== "string" || typeof offset !== "string" ||
             !/^\d{1,3}$/.test(limit) || !/^\d{1,7}$/.test(offset) || Number(limit) < 1 || Number(limit) > 100) {
@@ -89,6 +94,48 @@ function mountAdmin(app, config) {
             next();
         });
     });
+    if (bookings) {
+        router.get('/configuracion', async (req, res) => res.json(await bookings.settings()));
+        router.get('/ocupacion', async (req, res) => {
+            await bookings.expire();
+            res.json((await config.pool.query(`SELECT to_char(check_in,'YYYY-MM-DD') AS "checkIn",
+                to_char(check_out,'YYYY-MM-DD') AS "checkOut",status FROM reservations
+                WHERE status IN (${activeStatusSql}) ORDER BY check_in`)).rows);
+        });
+        router.post('/configuracion', async (req, res) => {
+            const value = req.body;
+            if (!value || !['weekday_cents','weekend_cents'].every(key => Number.isInteger(value[key]) && value[key] >= 100 && value[key] <= 100000000) ||
+                !Number.isInteger(value.hold_minutes) || value.hold_minutes < 5 || value.hold_minutes > 1440 ||
+                typeof value.online_enabled !== 'boolean' || typeof value.transfer_enabled !== 'boolean') {
+                return res.status(400).json({ error: 'Revisá tarifas, plazo y medios habilitados.' });
+            }
+            res.json(await bookings.updateSettings(value, req.admin.id));
+        });
+        router.post('/reservas/manual', async (req, res) => {
+            const { checkIn, checkOut, block = false, note = '' } = req.body || {};
+            if (typeof block !== 'boolean' || typeof checkIn !== 'string' || typeof checkOut !== 'string' ||
+                typeof note !== 'string' || note.length > 1000 || /[\u0000-\u001f\u007f]/.test(note)) {
+                return res.status(400).json({ error: 'Datos de reserva o bloqueo inválidos.' });
+            }
+            const error = Availability.validate(checkIn, checkOut, [], Availability.getDateLimits(now()));
+            if (error) return res.status(400).json({ error });
+            const guestResult = block ? {} : validateGuest(req.body.guest);
+            if (guestResult.error) return res.status(400).json({ error: guestResult.error });
+            try {
+                res.status(201).json(await bookings.manual({ checkIn, checkOut, block, note: note.trim(), guest: guestResult.guest }, req.admin.id));
+            } catch (error) {
+                if (error.code === '23P01') return res.status(409).json({ error: 'Ya hay una estadía o bloqueo en esas fechas.' });
+                throw error;
+            }
+        });
+        router.post('/reservas/:id/gestionar', async (req, res) => {
+            if (!uuidPattern.test(req.params.id) || !['confirm','cancel'].includes(req.body?.action)) return res.status(400).json({ error: 'Operación inválida.' });
+            const result = await bookings.manage(req.params.id, req.body.action, req.admin.id);
+            if (!result) return res.status(404).json({ error: 'Reserva desconocida.' });
+            if (result.conflict) return res.status(409).json({ error: 'Solo se confirman transferencias pendientes y dentro de plazo.' });
+            res.json(result);
+        });
+    }
     router.post("/logout", async (req, res) => {
         await new Promise((resolve, reject) => req.session.destroy(error => error ? reject(error) : resolve()));
         res.clearCookie("durazno.admin", { path: cookieOptions.path, httpOnly: true, sameSite: "strict", secure: cookieOptions.secure });

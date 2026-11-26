@@ -1,7 +1,7 @@
 const helmet = require("helmet");
 const { rateLimit } = require("express-rate-limit");
 
-function configureSecurity(app, { publicOrigin = process.env.PUBLIC_ORIGIN, production = process.env.NODE_ENV === "production" } = {}) {
+function configureSecurity(app, { publicOrigin = process.env.PUBLIC_ORIGIN, production = process.env.NODE_ENV === "production", apiLimit = 120 } = {}) {
     const deploymentOrigin = publicOrigin ? new URL(publicOrigin).origin : null;
     if (production && (!deploymentOrigin || !deploymentOrigin.startsWith("https://"))) {
         throw new Error("En producción configurá PUBLIC_ORIGIN con el dominio HTTPS del sitio.");
@@ -59,7 +59,7 @@ function configureSecurity(app, { publicOrigin = process.env.PUBLIC_ORIGIN, prod
         next();
     }, rateLimit({
         windowMs: 60 * 1000,
-        limit: 120,
+        limit: apiLimit,
         standardHeaders: true,
         legacyHeaders: false,
         message: { error: "Demasiadas consultas. Esperá un minuto antes de volver a intentar." }

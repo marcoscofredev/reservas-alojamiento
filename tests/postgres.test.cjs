@@ -11,15 +11,18 @@ test("PostgreSQL: persistencia, concurrencia, límites de estadía y cancelacion
     skip: process.env.PG_INTEGRATION !== "1"
 }, async t => {
     // Un esquema temporal mantiene las pruebas separadas de las reservas del usuario.
-    const admin = require("../database");
+    const admin = require("../database/maintenance");
     const { Pool } = require("pg");
     const schema = "test_reservations_" + randomUUID().replaceAll("-", "");
     let pool;
     let server;
     try {
         await admin.query(`CREATE SCHEMA "${schema}"`);
-        pool = new Pool({ options: `-c search_path=${schema}`, connectionTimeoutMillis: 5000 });
+        pool = new Pool({ ...admin.options, password: admin.options.password, options: `-c search_path=${schema}`, connectionTimeoutMillis: 5000 });
         await pool.query(fs.readFileSync(path.join(__dirname, "../database/schema.sql"), "utf8"));
+        for (const file of ['002-admin-panel.sql', '003-booking-workflow.sql']) {
+            await pool.query(fs.readFileSync(path.join(__dirname, '../database/migrations', file), 'utf8'));
+        }
         // Simula la tabla anterior: migrar no debe borrar reservas ni exigir datos históricos.
         await pool.query("ALTER TABLE reservations DROP COLUMN guest_name, DROP COLUMN guest_email, DROP COLUMN guest_phone");
         await pool.query("INSERT INTO reservations(check_in, check_out) VALUES ('2026-12-01', '2026-12-03')");
@@ -57,7 +60,7 @@ test("PostgreSQL: persistencia, concurrencia, límites de estadía y cancelacion
         await stop();
         // Otra aplicación y otro pool: las reservas sobreviven al cierre de las conexiones.
         await pool.end();
-        pool = new Pool({ options: `-c search_path=${schema}`, connectionTimeoutMillis: 5000 });
+        pool = new Pool({ ...admin.options, password: admin.options.password, options: `-c search_path=${schema}`, connectionTimeoutMillis: 5000 });
         base = await start();
         const persistedGuest = await pool.query("SELECT guest_name, guest_email FROM reservations WHERE id = $1", [created.reservation.id]);
         assert.deepEqual(persistedGuest.rows[0], { guest_name: "Huésped de prueba", guest_email: "huesped@example.com" });

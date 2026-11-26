@@ -25,6 +25,9 @@ function showLogin() {
     csrfToken = "";
     loadId++;
     list.replaceChildren();
+    document.getElementById('manual-form')?.reset();
+    for(const id of ['manual-name','manual-email'])document.getElementById(id).required=true;
+    document.getElementById('occupancy-days')?.replaceChildren();
     document.getElementById("admin-user").textContent = "";
     privatePanel.hidden = true;
     loginPanel.hidden = false;
@@ -34,9 +37,10 @@ function showPrivate(data) {
     document.getElementById("admin-user").textContent = `Sesión de ${data.username}`;
     loginPanel.hidden = true;
     privatePanel.hidden = false;
+    loadManagement().catch(error => showMessage(error.message, true));
 }
 async function request(url, options = {}) {
-    const response = await fetch(url, { cache: "no-store", credentials: "same-origin", ...options });
+    const response = await fetch(url, { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(10000), ...options });
     const data = await response.json();
     if (!response.ok) {
         if (response.status === 401) showLogin();
@@ -57,12 +61,18 @@ function reservationCard(reservation) {
     const heading = document.createElement("h3");
     heading.textContent = `${formatDate(reservation.checkIn)} → ${formatDate(reservation.checkOut)}`;
     const dl = document.createElement("dl");
-    detail(dl, "Estado", { demo: "Reserva de prueba", confirmed: "Confirmada", cancelled: "Cancelada" }[reservation.status] || "Estado desconocido");
+    detail(dl, "Estado", { demo: "Reserva de prueba", confirmed: "Confirmada", cancelled: "Cancelada", blocked:'Bloqueo del dueño',
+        pending_payment:'Pago pendiente',pending_transfer:'Transferencia pendiente',expired:'Vencida' }[reservation.status] || "Estado desconocido");
     detail(dl, "Huésped", reservation.guestName);
     detail(dl, "Correo", reservation.guestEmail);
     detail(dl, "Teléfono", reservation.guestPhone);
+    if (reservation.amountCents) detail(dl,'Total simbólico',new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS'}).format(reservation.amountCents/100));
+    if (reservation.paymentStatus) detail(dl,'Pago simulado',reservation.paymentStatus);
+    if (reservation.expiresAt && reservation.status.startsWith('pending')) detail(dl,'Vence (hora Argentina)',new Date(reservation.expiresAt).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}));
+    if (reservation.note) detail(dl,'Nota interna',reservation.note);
+    if (reservation.needsReview) detail(dl,'Revisión necesaria','El pago no confirmó la estadía; revisar el caso antes de actuar.');
     card.append(heading, dl);
-    if (reservation.status === "demo") {
+    if (!['cancelled','expired'].includes(reservation.status)) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "cancel-reservation";
@@ -72,11 +82,12 @@ function reservationCard(reservation) {
             cancelling = true;
             button.disabled = true;
             try {
-                await request(`/api/admin/reservas/${reservation.id}/cancelar`, {
-                    method: "POST", headers: { "X-CSRF-Token": csrfToken }
+                await request(`/api/admin/reservas/${reservation.id}/gestionar`, {
+                    method: "POST", headers: { "X-CSRF-Token": csrfToken, 'Content-Type':'application/json' },body:JSON.stringify({action:'cancel'})
                 });
                 showMessage("Reserva cancelada. Las noches ya están disponibles en el calendario público.");
                 await loadReservations();
+                await loadManagement();
             } catch (error) {
                 showMessage(error.message, true);
             } finally {
@@ -85,6 +96,17 @@ function reservationCard(reservation) {
             }
         });
         card.append(button);
+    }
+    if (reservation.status === 'pending_transfer') {
+        const confirm=document.createElement('button');confirm.type='button';confirm.textContent='Confirmar transferencia de prueba';
+        confirm.addEventListener('click',async()=>{
+            if(cancelling || !window.confirm('¿Confirmar esta transferencia ficticia? En un cobro real primero hay que comprobar el dinero en la cuenta.'))return;
+            cancelling=true;confirm.disabled=true;
+            try {
+                await request(`/api/admin/reservas/${reservation.id}/gestionar`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify({action:'confirm'})});
+                showMessage('Transferencia de prueba confirmada.');await loadReservations();await loadManagement();
+            } catch(error){showMessage(error.message,true);} finally{cancelling=false;confirm.disabled=false;}
+        });card.append(confirm);
     }
     return card;
 }
@@ -155,7 +177,7 @@ logoutButton.addEventListener("click", async () => {
     }
 });
 filter.addEventListener("change", () => { offset = 0; loadReservations().catch(error => showMessage(error.message, true)); });
-document.getElementById("refresh-reservations").addEventListener("click", () => loadReservations().catch(error => showMessage(error.message, true)));
+document.getElementById("refresh-reservations").addEventListener("click", () => Promise.all([loadReservations(),loadManagement()]).catch(error => showMessage(error.message, true)));
 previous.addEventListener("click", () => { offset = Math.max(0, offset - pageSize); loadReservations().catch(error => showMessage(error.message, true)); });
 next.addEventListener("click", () => { offset += pageSize; loadReservations().catch(error => showMessage(error.message, true)); });
 
@@ -173,3 +195,74 @@ async function restoreSession() {
 }
 window.addEventListener("pageshow", restoreSession);
 window.addEventListener("pagehide", showLogin);
+
+let occupancy=[];
+function renderOccupancy() {
+    const value=document.getElementById('occupancy-month').value;
+    if(!/^\d{4}-\d{2}$/.test(value))return;
+    const first=new Date(`${value}-01T00:00:00Z`),offset=(first.getUTCDay()+6)%7;
+    const count=new Date(Date.UTC(first.getUTCFullYear(),first.getUTCMonth()+1,0)).getUTCDate();
+    const body=document.getElementById('occupancy-days');body.replaceChildren();
+    for(let index=0;index<Math.ceil((count+offset)/7);index++){
+        const row=document.createElement('tr');
+        for(let column=0;column<7;column++){
+            const td=document.createElement('td'),day=index*7+column-offset+1;
+            if(day>0&&day<=count){
+                const date=`${value}-${String(day).padStart(2,'0')}`;
+                const reservation=occupancy.find(item=>date>=item.checkIn&&date<item.checkOut);
+                const span=document.createElement('span');span.className='calendar-day'+(reservation?' is-occupied':'');
+                span.textContent=day;span.title=reservation?({blocked:'Bloqueado',confirmed:'Confirmado',pending_payment:'Pago pendiente',pending_transfer:'Transferencia pendiente',demo:'Prueba'}[reservation.status]):'Disponible';
+                td.append(span);
+            }row.append(td);
+        }body.append(row);
+    }
+}
+async function loadManagement() {
+    const session=csrfToken;
+    const [config,dates]=await Promise.all([request('/api/admin/configuracion'),request('/api/admin/ocupacion')]);
+    if(csrfToken!==session||privatePanel.hidden)return;
+    document.getElementById('weekday-price').value=config.weekday_cents/100;
+    document.getElementById('weekend-price').value=config.weekend_cents/100;
+    document.getElementById('hold-minutes').value=config.hold_minutes;
+    document.getElementById('online-enabled').checked=config.online_enabled;
+    document.getElementById('transfer-enabled').checked=config.transfer_enabled;
+    occupancy=dates;
+    const month=document.getElementById('occupancy-month');
+    if(!month.value){const today=new Date();month.value=`${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}`;}
+    renderOccupancy();
+}
+document.getElementById('occupancy-month').addEventListener('change',renderOccupancy);
+document.getElementById('manual-block').addEventListener('change',event=>{
+    for(const id of ['manual-name','manual-email'])document.getElementById(id).required=!event.target.checked;
+});
+async function submitManagement(form,url,payload) {
+    const button=form.querySelector('button[type="submit"]');
+    if(button.disabled)return;
+    button.disabled=true;
+    try {
+        await request(url,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':csrfToken},body:JSON.stringify(payload)});
+        showMessage('Cambios guardados en el entorno local.');
+        if(form.id==='manual-form'){
+            form.reset();
+            for(const id of ['manual-name','manual-email'])document.getElementById(id).required=true;
+        }
+        await Promise.all([loadReservations(),loadManagement()]);
+    } catch(error){showMessage(error.message,true);} finally{button.disabled=false;}
+}
+document.getElementById('settings-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    submitManagement(event.currentTarget,'/api/admin/configuracion',{
+        weekday_cents:Math.round(Number(document.getElementById('weekday-price').value)*100),
+        weekend_cents:Math.round(Number(document.getElementById('weekend-price').value)*100),
+        hold_minutes:Number(document.getElementById('hold-minutes').value),online_enabled:document.getElementById('online-enabled').checked,
+        transfer_enabled:document.getElementById('transfer-enabled').checked
+    });
+});
+document.getElementById('manual-form').addEventListener('submit',event=>{
+    event.preventDefault();
+    submitManagement(event.currentTarget,'/api/admin/reservas/manual',{
+        checkIn:document.getElementById('manual-in').value,checkOut:document.getElementById('manual-out').value,
+        block:document.getElementById('manual-block').checked,note:document.getElementById('manual-note').value,
+        guest:{name:document.getElementById('manual-name').value,email:document.getElementById('manual-email').value,phone:document.getElementById('manual-phone').value}
+    });
+});

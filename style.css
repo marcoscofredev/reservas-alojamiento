@@ -76,6 +76,9 @@ body.gallery-is-open { overflow: hidden; }
 form { display: flex; flex-direction: column; min-width: 0; }
 label { display: block; font-size: .86rem; font-weight: 600; margin-bottom: 7px; }
 input { display: block; width: 100%; min-width: 0; border: 1px solid #a5b4a7; background: #fff; padding: 11px 12px; border-radius: 3px; color: var(--ink); font: inherit; margin-bottom: 20px; }
+select { max-width: 100%; font: inherit; color: var(--ink); padding: 10px 12px; margin-bottom: 20px; background: #fff; border: 1px solid #a5b4a7; border-radius: 3px; }
+.payment-controls { display: flex; flex-wrap: wrap; gap: 12px; }
+.payment-controls button { font-size: .8rem; padding: 10px 14px; }
 button { align-self: flex-start; }
 .contact-details { font-style: normal; padding: 28px 32px; background: var(--tint); border: 1px solid var(--line); border-radius: 4px; }
 .contact-item + .contact-item { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 24px; }

@@ -1,3 +1,5 @@
+const { activeStatusSql } = require('./reservation-state');
+
 function createAdminStore(pool) {
     return {
         async findUser(username) {
@@ -9,12 +11,15 @@ function createAdminStore(pool) {
             return result.rows[0];
         },
         async listReservations(status, limit, offset) {
-            const filter = `($1 = 'all' OR ($1 = 'active' AND status IN ('demo', 'confirmed')) OR ($1 = 'cancelled' AND status = 'cancelled'))`;
+            const filter = `($1 = 'all' OR ($1 = 'active' AND status IN (${activeStatusSql})) OR ($1 = 'cancelled' AND status = 'cancelled'))`;
             const result = await pool.query(`
                 SELECT id, to_char(check_in, 'YYYY-MM-DD') AS "checkIn",
                        to_char(check_out, 'YYYY-MM-DD') AS "checkOut", status,
                        guest_name AS "guestName", guest_email AS "guestEmail", guest_phone AS "guestPhone",
-                       created_at AS "createdAt"
+                       created_at AS "createdAt", source, amount_cents AS "amountCents", payment_method AS method,
+                       expires_at AS "expiresAt", note,
+                       (SELECT p.status FROM payments p WHERE p.reservation_id = reservations.id) AS "paymentStatus",
+                       (SELECT p.needs_review FROM payments p WHERE p.reservation_id = reservations.id) AS "needsReview"
                 FROM reservations WHERE ${filter}
                 ORDER BY check_in DESC, created_at DESC LIMIT $2 OFFSET $3
             `, [status, limit, offset]);

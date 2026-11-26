@@ -43,7 +43,8 @@ test("Las cabeceras bloquean scripts ajenos y marcos, conservando el mapa", asyn
 
 test("No publica configuración, módulos privados, pruebas ni archivos fuera de imágenes", async t => {
     const api = await start(t);
-    for (const url of ["/.env", "/.env.example", "/.git/config", "/database.js", "/security.js", "/guest.js",
+    for (const url of ["/.env", "/.env.maintenance", "/.env.example", "/.git/config", "/database.js", "/security.js", "/guest.js",
+        '/booking-store.js', '/booking-routes.js', '/pricing.js', '/reservation-state.js',
         "/admin-routes.js", "/admin-password.js", "/admin-store.js",
         "/package-lock.json", "/tests/server.test.cjs", "/database/schema.sql", "/docs/datos-del-huesped.md",
         "/imagenes/%2e%2e%2f.env", "/api/admin/reservas"]) {
