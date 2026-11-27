@@ -70,7 +70,7 @@ function reservationCard(reservation) {
     if (reservation.paymentStatus) detail(dl,'Pago simulado',reservation.paymentStatus);
     if (reservation.expiresAt && reservation.status.startsWith('pending')) detail(dl,'Vence (hora Argentina)',new Date(reservation.expiresAt).toLocaleString('es-AR',{timeZone:'America/Argentina/Buenos_Aires'}));
     if (reservation.note) detail(dl,'Nota interna',reservation.note);
-    if (reservation.needsReview) detail(dl,'Revisión necesaria','El pago no confirmó la estadía; revisar el caso antes de actuar.');
+    if (reservation.needsReview) detail(dl,'Revisión necesaria','Revisar el pago y el estado de la reserva. Cancelar no devuelve el dinero automáticamente.');
     card.append(heading, dl);
     if (!['cancelled','expired'].includes(reservation.status)) {
         const button = document.createElement("button");

@@ -81,15 +81,18 @@ function createBookingStore(pool) {
             return transaction(async client => {
                 const found = (await client.query('SELECT reservation_id FROM payments WHERE id = $1', [paymentId])).rows[0];
                 if (!found) return null;
-                const reservation = (await client.query('SELECT *, expires_at > CURRENT_TIMESTAMP AS hold_valid FROM reservations WHERE id = $1 FOR UPDATE', [found.reservation_id])).rows[0];
+                const reservation = (await client.query('SELECT * FROM reservations WHERE id = $1 FOR UPDATE', [found.reservation_id])).rows[0];
                 const payment = (await client.query('SELECT * FROM payments WHERE id = $1 FOR UPDATE', [paymentId])).rows[0];
                 // El estado del pago se consulta en el proveedor simulado del servidor, nunca en una URL de éxito.
                 if (payment.status === 'approved') {
                     const valid = payment.provider === 'simulated' && payment.currency === reservation.currency &&
                         payment.amount_cents === reservation.amount_cents && reservation.payment_method === 'online';
-                    if (valid && reservation.status === 'pending_payment' && reservation.hold_valid) {
-                        await client.query("UPDATE reservations SET status = 'confirmed', expires_at = NULL WHERE id = $1", [reservation.id]);
-                    } else if (!valid || reservation.status !== 'confirmed') {
+                    let confirmed = reservation.status === 'confirmed' && valid;
+                    if (valid && reservation.status === 'pending_payment') {
+                        confirmed = (await client.query(`UPDATE reservations SET status = 'confirmed', expires_at = NULL
+                            WHERE id = $1 AND expires_at > clock_timestamp() RETURNING id`, [reservation.id])).rowCount === 1;
+                    }
+                    if (!confirmed) {
                         // Un pago tardío no recupera noches liberadas ni cancela la estadía de otra persona.
                         await client.query('UPDATE payments SET needs_review = TRUE WHERE id = $1', [paymentId]);
                         if (reservation.status === 'pending_payment') await client.query("UPDATE reservations SET status = 'expired' WHERE id = $1", [reservation.id]);
@@ -122,12 +125,16 @@ function createBookingStore(pool) {
                 if (action === 'confirm') {
                     if (row.status === 'confirmed' && row.payment_method === 'transfer') return { id, status: row.status };
                     if (row.status !== 'pending_transfer') return { conflict: true };
-                    await client.query("UPDATE reservations SET status = 'confirmed', expires_at = NULL WHERE id = $1", [id]);
+                    const updated = (await client.query(`UPDATE reservations
+                        SET status = CASE WHEN expires_at > clock_timestamp() THEN 'confirmed' ELSE 'expired' END,
+                            expires_at = NULL WHERE id = $1 RETURNING status`, [id])).rows[0];
+                    if (updated.status !== 'confirmed') return { conflict: true };
                     await audit(client, adminId, id, 'confirm_transfer');
                     return { id, status: 'confirmed' };
                 }
                 if (row.status !== 'cancelled') {
                     await client.query("UPDATE reservations SET status = 'cancelled', expires_at = NULL WHERE id = $1", [id]);
+                    await client.query("UPDATE payments SET needs_review = TRUE WHERE reservation_id = $1 AND status = 'approved'", [id]);
                     await audit(client, adminId, id, 'cancel_reservation');
                 }
                 return { id, status: 'cancelled' };

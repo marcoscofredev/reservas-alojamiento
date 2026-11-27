@@ -25,7 +25,7 @@ Si se pierde una respuesta, actualizar el estado antes de repetir una operación
 - **Cargar reserva manual o bloquear fechas:** elegir entrada/salida. Para una reserva manual, completar nombre y correo. Para mantenimiento o uso propio, marcar bloqueo y agregar una nota opcional.
 - **Calendario de ocupación:** elegir el mes para ver las noches ocupadas. La lista muestra huésped, estado, total y notas privadas.
 - **Transferencias:** confirmar solo una transferencia ficticia en esta etapa. En producción, primero se comprueba que el dinero esté acreditado en la cuenta; un comprobante enviado no basta.
-- **Cancelar y liberar fechas:** cancela la estadía o bloqueo seleccionado y conserva el registro. En este simulador no se procesan devoluciones reales.
+- **Cancelar y liberar fechas:** cancela la estadía o bloqueo seleccionado y conserva el registro. Si el pago simulado estaba aprobado, queda marcado para revisión en el filtro «Todas». Cancelar no devuelve dinero ni cambia un pago aprobado a rechazado. En este simulador no se procesan devoluciones reales.
 - **Cerrar sesión:** oculta los datos y termina la sesión del panel. En una computadora compartida, cerrar la sesión siempre.
 
 ## Diagnóstico y respaldo

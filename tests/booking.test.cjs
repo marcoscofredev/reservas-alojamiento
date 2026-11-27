@@ -178,6 +178,51 @@ test('Flujo local: pagos, gestión privada y ataques sobre la única cabaña', {
             for(const url of ['/.env.maintenance','/booking-store.js','/booking-routes.js','/database/restrict-app.js']) assert.equal((await get(url)).status,404);
             assert.equal((await post('/api/reservas',{checkIn:'2026-12-04',checkOut:'2026-12-07',guest})).status,410);
         });
+        await run('Cancelar una estadía pagada marca revisión sin revertir el pago ni duplicar auditoría',async()=>{
+            const created=await json(await create());
+            await simulate(created,'approved');
+            for (let attempt=0;attempt<2;attempt++) {
+                assert.equal((await bookings.manage(created.id,'cancel',adminId)).status,'cancelled');
+            }
+            const result=await bookings.lookup(created.id,created.accessToken);
+            assert.equal(result.paymentStatus,'approved');
+            assert.equal(result.needsReview,true);
+            assert.equal((await pool.query('SELECT count(*)::int AS n FROM admin_events')).rows[0].n,1);
+            assert.equal((await json(await get('/api/reservas'))).length,0);
+            await bookings.reconcile((await pool.query('SELECT id FROM payments')).rows[0].id);
+            assert.equal((await bookings.lookup(created.id,created.accessToken)).status,'cancelled');
+        });
+        await run('Una transferencia que vence esperando un bloqueo no puede confirmarse',async()=>{
+            const created=await json(await create('transfer'));
+            const holder=await pool.connect();
+            try {
+                await holder.query('BEGIN');
+                await holder.query("UPDATE reservations SET expires_at=clock_timestamp()+interval '200 milliseconds' WHERE id=$1",[created.id]);
+                const confirmation=bookings.manage(created.id,'confirm',adminId);
+                await holder.query('SELECT pg_sleep(0.3)');
+                await holder.query('COMMIT');
+                assert.deepEqual(await confirmation,{conflict:true});
+                assert.equal((await bookings.lookup(created.id,created.accessToken)).status,'expired');
+                assert.equal((await pool.query('SELECT count(*)::int AS n FROM admin_events')).rows[0].n,0);
+            } finally {await holder.query('ROLLBACK');holder.release();}
+        });
+        await run('Un pago aprobado que espera hasta vencer no confirma fuera de plazo',async()=>{
+            const created=await json(await create());
+            const payment=(await pool.query("UPDATE payments SET status='approved' RETURNING id")).rows[0];
+            const holder=await pool.connect();
+            try {
+                await holder.query('BEGIN');
+                await holder.query("UPDATE reservations SET expires_at=clock_timestamp()+interval '200 milliseconds' WHERE id=$1",[created.id]);
+                const reconciliation=bookings.reconcile(payment.id);
+                await holder.query('SELECT pg_sleep(0.3)');
+                await holder.query('COMMIT');
+                await reconciliation;
+                const result=await bookings.lookup(created.id,created.accessToken);
+                assert.equal(result.status,'expired');
+                assert.equal(result.needsReview,true);
+                assert.equal(result.paymentStatus,'approved');
+            } finally {await holder.query('ROLLBACK');holder.release();}
+        });
         await run('La carga manual funciona aun con una sola conexión disponible',async()=>{
             const single=new Pool({...admin.options,password:admin.options.password,options:`-c search_path=${schema}`,max:1,connectionTimeoutMillis:500});
             try {

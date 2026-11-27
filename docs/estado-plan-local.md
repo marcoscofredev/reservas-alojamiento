@@ -69,4 +69,10 @@ Esto no prueba 2.000 personas simultáneas ni garantiza esos tiempos en otro equ
 
 ## Próximas decisiones
 
+### Revisión del 27 de noviembre
+
+Se corrigieron dos casos adicionales sin cambiar tarifas ni reservas existentes. Al cancelar una estadía con pago simulado aprobado, el pago conserva su estado y queda marcado para revisión; repetir la cancelación no duplica su auditoría. Si una confirmación queda esperando un bloqueo de la base, se vuelve a comprobar el vencimiento usando la hora efectiva de PostgreSQL al actualizar, tanto para transferencias como para pagos online simulados. Las pruebas reproducen esa espera y comprueban que no se confirme fuera de plazo. La suite actual pasa 72 pruebas, además del análisis estático y la comprobación de sintaxis.
+
+El diagnóstico inicial encontró PostgreSQL disponible y el servidor web detenido; esto requiere iniciar el servidor, no reinstalar ni modificar la base. El PDF de avance del día 26 conserva su valor histórico de 69 pruebas; esta sección documenta la revisión posterior.
+
 Mantener este entorno local mientras se revisa el presupuesto. Al autorizar producción, conectar Mercado Pago con la cuenta del dueño, definir políticas comerciales y de devolución, elegir hosting/HTTPS, configurar respaldo externo protegido y avisos por correo. El rediseño se trabaja después con el propietario. No se cambia el cupo ni se compra capacidad automáticamente.
