@@ -4,22 +4,23 @@ const { createPostgresStore } = require("./reservation-store");
 const { validateGuest } = require("./guest");
 const { configureSecurity } = require("./security");
 const { mountAdmin } = require("./admin-routes");
-const { createBookingStore } = require("./booking-store");
+const { createCommerce } = require("./commerce");
 const { mountBookingRoutes } = require("./booking-routes");
 
 function createApp({ store, admin, commerce, security, now = () => new Date() } = {}) {
     if (!store) {
         const pool = require("./database");
         store = createPostgresStore(pool);
-        commerce ??= { bookings: createBookingStore(pool), secret: process.env.SESSION_SECRET };
+        commerce ??= createCommerce(pool,process.env.SESSION_SECRET);
         if (admin === undefined) admin = { pool, secret: process.env.SESSION_SECRET };
     }
     const app = express();
     configureSecurity(app, security);
     app.use(express.json({ limit: "4kb" }));
     if (commerce && process.env.NODE_ENV === 'production') throw new Error('Los pagos simulados solo se habilitan en el entorno local de pruebas.');
-    if (commerce) mountBookingRoutes(app, commerce.bookings, { secret: commerce.secret, now });
-    mountAdmin(app, admin, commerce?.bookings, now);
+    if (commerce) mountBookingRoutes(app, commerce.bookings, { secret: commerce.secret,workflow:commerce.workflow, now });
+    app.locals.emailWorkflow=commerce?.workflow;
+    mountAdmin(app, admin, commerce?.bookings, now,commerce?.workflow);
 
     app.get('/api/estado', async (req, res) => {
         await store.check();
@@ -122,7 +123,7 @@ function createApp({ store, admin, commerce, security, now = () => new Date() } 
             return;
         }
         if (Number.isInteger(error.status) && error.status >= 400 && error.status < 500) {
-            res.status(error.status).json({ error: 'La solicitud no es válida o el recurso no está disponible.' });
+            res.status(error.status).json({ error: error.publicMessage || 'La solicitud no es válida o el recurso no está disponible.' });
             return;
         }
         console.error("No se pudo completar la operación:", error.code || error.name);

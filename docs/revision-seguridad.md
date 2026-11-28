@@ -1,5 +1,15 @@
 # Revisión funcional y de seguridad
 
+## Actualización del 27 de noviembre: retenciones, correo y administrador
+
+La suite actual pasa 100 pruebas. Se aplicaron máximo público de siete noches, verificación de correo previa a retener fechas, códigos de un solo uso con vencimiento e intentos limitados, cuotas persistentes y una solicitud pendiente por dirección verificada. La cola de avisos está cifrada, se integra transaccionalmente y evita reenvíos a ciegas ante resultados inciertos. Las pruebas usan Gmail ficticio; la autorización y el envío real inicial se verificaron por separado, con recepción confirmada por el dueño.
+
+El panel ahora usa límites por cuenta persistentes, además de por IP; la sesión vence absolutamente a las dos horas. La recuperación local cambia el hash de contraseña, revoca sesiones y audita la acción, sin exponer un endpoint de recuperación en Internet. No se cambió la contraseña del dueño. MFA/passkeys todavía requieren una etapa de enrolamiento y no están activadas.
+
+Se mantienen como límites: abuso distribuido o con múltiples correos válidos, entrega externa de correo y vigencia del consentimiento de Google en modo prueba; conservación/rotación de registros privados; HTTPS, despliegue y proveedor real de cobro pendientes. No se pudo repetir la inspección visual del formulario nuevo porque no había navegador conectado; sí se ejecutó su código en pruebas y el flujo HTTP real en esquemas temporales. Ver [configuración de correo](configurar-correo.md) y [guía del dueño](guia-dueno-local.md).
+
+Las secciones siguientes conservan la evidencia y cantidades de pruebas históricas.
+
 ## Estado actual: 26 de noviembre de 2026
 
 La versión local ahora cuenta con 69 pruebas aprobadas, ESLint sin errores y auditoría de dependencias sin vulnerabilidades conocidas. Se comprobaron solicitudes y pagos simulados, importes alterados, tokens ajenos, avisos falsos/antiguos/repetidos y veinte intentos simultáneos desde dos pools para la única cabaña. Solo se creó una estadía.

@@ -33,6 +33,8 @@ Las migraciones, creación de usuarios y copias usan `database/maintenance.js`; 
 | `reservation-state.js`, `reservation-store.js`, `booking-store.js` | Estados, lecturas y transacciones |
 | `booking-routes.js` | Solicitudes y proveedor de pagos simulado |
 | `admin-routes.js`, `admin-store.js` | Autenticación y gestión privada |
+| `admin-login-guard.js`, `admin-recovery.js` | Límites persistentes de acceso y recuperación local |
+| `commerce.js`, `email-workflow.js`, `gmail-mailer.js` | Verificación de contacto, cola cifrada y envío Gmail |
 | `script.js`, `booking-client.js`, `admin-client.js`, `gallery.js` | Interacción del navegador |
 | `database/` | Conexiones, migraciones y herramientas de mantenimiento |
 | `scripts/`, `tests/` | Diagnóstico, respaldos y verificación aislada |
@@ -47,4 +49,8 @@ El servidor recalcula el total y PostgreSQL impide superposiciones. El flujo edu
 
 Tarifas simbólicas iniciales: ARS 15.000 de domingo a jueves y ARS 20.000 las noches de viernes/sábado. La retención inicial de una solicitud es de 30 minutos; los tres valores se pueden editar desde el panel.
 
-Dominio, hosting externo, proveedor real de pagos, avisos por correo y devoluciones reales están pendientes de aprobación y configuración. El servidor rechaza habilitar el proveedor simulado con `NODE_ENV=production`.
+Las solicitudes públicas admiten hasta siete noches, requieren un código por correo y permiten una solicitud pendiente por dirección verificada. Las estadías largas se cargan desde el panel. Ver [configuración y límites del correo](docs/configurar-correo.md).
+
+Para recuperar una contraseña desde la PC se usa `npm.cmd run admin:reset-password`: pide la nueva clave de forma privada y cierra las sesiones anteriores. No es un enlace público de recuperación ni reemplaza un segundo factor.
+
+Dominio, hosting externo, proveedor real de pagos y devoluciones reales quedan para una etapa posterior. El servidor rechaza habilitar el proveedor simulado con `NODE_ENV=production`.

@@ -209,7 +209,7 @@ async function updateResult() {
             "success"
         );
         verifiedSelection = { checkIn, checkOut, ...(data.quote ? { quote: data.quote } : {}) };
-        if (data.quote && window.BookingFlow) window.BookingFlow.showQuote(data.quote);
+        if (data.quote && window.BookingFlow) window.BookingFlow.showQuote(data.quote,{checkIn,checkOut});
         reservationActions.hidden = false;
     } catch {
         if (

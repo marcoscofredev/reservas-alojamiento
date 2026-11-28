@@ -11,7 +11,7 @@ async function startServer({ pool = require('./database'), port = Number(process
         app = require('./server').createApp({
             store: require('./reservation-store').createPostgresStore(pool),
             admin: { pool, secret: process.env.SESSION_SECRET },
-            commerce: { bookings: require('./booking-store').createBookingStore(pool), secret: process.env.SESSION_SECRET }
+            commerce: require('./commerce').createCommerce(pool,process.env.SESSION_SECRET)
         });
         server = app.listen(port, '127.0.0.1');
         await once(server, 'listening');
@@ -19,15 +19,20 @@ async function startServer({ pool = require('./database'), port = Number(process
         server.headersTimeout = 10000;
         server.keepAliveTimeout = 5000;
         console.log(`El Durazno está listo en http://127.0.0.1:${server.address().port} (pagos simulados, sin cobros reales).`);
+        const workflow=app.locals.emailWorkflow;
+        const mailTimer=setInterval(()=>workflow.drain().catch(()=>console.error('No se pudo procesar la cola privada de correos.')),2000);
+        mailTimer.unref();
         let closing;
         function close() {
             if (closing) return closing;
             closing = (async () => {
+                clearInterval(mailTimer);
                 const deadline = setTimeout(() => server.closeAllConnections(), 10000);
                 deadline.unref();
                 await new Promise(resolve => server.close(resolve));
                 clearTimeout(deadline);
                 await app.locals.adminSessions?.close();
+                await workflow.idle();
                 await pool.end();
             })();
             return closing;

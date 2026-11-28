@@ -4,7 +4,7 @@ const { expirePendingReservations } = require('./reservation-state');
 const hashToken = token => createHash('sha256').update(token).digest('hex');
 const uuidPattern = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 
-function createBookingStore(pool) {
+function createBookingStore(pool,{workflow}={}) {
     async function expire(client = pool) {
         await expirePendingReservations(client);
     }
@@ -27,12 +27,20 @@ function createBookingStore(pool) {
     function audit(client, adminId, id, action) {
         return client.query('INSERT INTO admin_events(admin_id, reservation_id, action) VALUES ($1,$2,$3)', [adminId, id, action]);
     }
+    function publicQuote(checkIn, checkOut, config) {
+        const quote=quoteStay(checkIn, checkOut, config);
+        if (quote.nights>config.public_max_nights) {
+            const message=`Las reservas desde la página admiten hasta ${config.public_max_nights} noches. Para una estadía más larga, contactanos.`;
+            throw Object.assign(new Error(message),{status:409,publicMessage:message});
+        }
+        return quote;
+    }
     return {
         expire, settings,
         async quote(checkIn, checkOut) {
-            return quoteStay(checkIn, checkOut, await settings());
+            return publicQuote(checkIn, checkOut, await settings());
         },
-        async create({ checkIn, checkOut, guest, method, expectedAmountCents }) {
+        async create({ checkIn, checkOut, guest, method, expectedAmountCents,verification }) {
             const accessToken = randomBytes(32).toString('hex');
             return transaction(async client => {
                 // Comparte el bloqueo con el interruptor de pagos: no se crean pagos nuevos tras pausarlo.
@@ -42,10 +50,11 @@ function createBookingStore(pool) {
                     error.status = 409; throw error;
                 }
                 await expire(client);
-                const quote = quoteStay(checkIn, checkOut, config);
+                const quote = publicQuote(checkIn, checkOut, config);
                 if (expectedAmountCents !== undefined && expectedAmountCents !== quote.amountCents) {
                     throw Object.assign(new Error('La tarifa cambió. Volvé a consultar antes de continuar.'), { status: 409 });
                 }
+                if(workflow)await workflow.consume(client,verification,guest.email,checkIn,checkOut);
                 const result = await client.query(`INSERT INTO reservations
                     (check_in,check_out,status,source,amount_cents,expires_at,access_token_hash,payment_method,guest_name,guest_email,guest_phone)
                     VALUES ($1,$2,$3,'web',$4,CURRENT_TIMESTAMP + $5 * interval '1 minute',$6,$7,$8,$9,$10)
@@ -53,8 +62,10 @@ function createBookingStore(pool) {
                 [checkIn, checkOut, method === 'online' ? 'pending_payment' : 'pending_transfer', quote.amountCents,
                     config.hold_minutes, hashToken(accessToken), method, guest.name, guest.email, guest.phone || null]);
                 const reservation = result.rows[0];
+                if(workflow)await client.query('UPDATE reservations SET verified_contact=TRUE WHERE id=$1',[reservation.id]);
                 if (method === 'online') await client.query(`INSERT INTO payments(reservation_id,provider,status,amount_cents)
                     VALUES ($1,'simulated','pending',$2)`, [reservation.id, quote.amountCents]);
+                if(workflow)await workflow.reservationEvent(client,reservation.id,'created');
                 return { ...reservation, ...quote, accessToken, simulated: true };
             });
         },
@@ -97,8 +108,11 @@ function createBookingStore(pool) {
                         await client.query('UPDATE payments SET needs_review = TRUE WHERE id = $1', [paymentId]);
                         if (reservation.status === 'pending_payment') await client.query("UPDATE reservations SET status = 'expired' WHERE id = $1", [reservation.id]);
                     }
+                    if(workflow&&confirmed&&reservation.status!=='confirmed')await workflow.reservationEvent(client,reservation.id,'confirmed');
+                    if(workflow&&!confirmed)await workflow.reservationEvent(client,reservation.id,'review');
                 } else if (payment.status === 'rejected' && reservation.status === 'pending_payment') {
                     await client.query("UPDATE reservations SET status = 'cancelled' WHERE id = $1", [reservation.id]);
+                    if(workflow)await workflow.reservationEvent(client,reservation.id,'cancelled');
                 }
                 return { received: true };
             });
@@ -114,6 +128,7 @@ function createBookingStore(pool) {
                 [randomUUID(), checkIn, checkOut, block ? 'blocked' : 'confirmed', block ? 'block' : 'manual',
                     guest?.name || null, guest?.email || null, guest?.phone || null, quote?.amountCents || null, note]);
                 await audit(client, adminId, result.rows[0].id, block ? 'create_block' : 'create_manual');
+                if(workflow&&!block)await workflow.reservationEvent(client,result.rows[0].id,'confirmed');
                 return result.rows[0];
             });
         },
@@ -130,12 +145,14 @@ function createBookingStore(pool) {
                             expires_at = NULL WHERE id = $1 RETURNING status`, [id])).rows[0];
                     if (updated.status !== 'confirmed') return { conflict: true };
                     await audit(client, adminId, id, 'confirm_transfer');
+                    if(workflow)await workflow.reservationEvent(client,id,'confirmed');
                     return { id, status: 'confirmed' };
                 }
                 if (row.status !== 'cancelled') {
                     await client.query("UPDATE reservations SET status = 'cancelled', expires_at = NULL WHERE id = $1", [id]);
                     await client.query("UPDATE payments SET needs_review = TRUE WHERE reservation_id = $1 AND status = 'approved'", [id]);
                     await audit(client, adminId, id, 'cancel_reservation');
+                    if(workflow)await workflow.reservationEvent(client,id,'cancelled');
                 }
                 return { id, status: 'cancelled' };
             });

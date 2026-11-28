@@ -17,7 +17,7 @@ module.exports = [
         languageOptions: { sourceType: 'script', globals: { ...globals.browser, Availability: 'readonly' } }
     },
     {
-        files: ['guest.js', 'admin-routes.js'],
+        files: ['guest.js', 'admin-routes.js', 'gmail-mailer.js'],
         // Estas expresiones rechazan caracteres de control en datos de entrada.
         rules: { 'no-control-regex': 'off' }
     }

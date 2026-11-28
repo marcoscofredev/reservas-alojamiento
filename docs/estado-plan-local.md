@@ -69,6 +69,14 @@ Esto no prueba 2.000 personas simultáneas ni garantiza esos tiempos en otro equ
 
 ## Próximas decisiones
 
+### Actualización posterior: abuso de fechas, correo y acceso
+
+El máximo público acordado es de siete noches, comprobado al cotizar y al guardar. Las altas privadas permiten períodos mayores. La versión principal exige un correo verificado con código antes de apartar fechas y limita a una solicitud pendiente por dirección verificada. Las cuotas persistentes de códigos, su expiración y su uso único reducen el abuso; no eliminan ataques distribuidos ni identidades legítimas múltiples.
+
+Gmail fue autorizado solo para envío, el dueño confirmó el correo de prueba y el flujo de avisos quedó conectado mediante una cola cifrada. Los mensajes se registran con la reserva y se envían después. El dueño ve un resumen de estados; un envío ambiguo queda para revisión sin reenvío automático. La recuperación de contraseña es una herramienta privada de mantenimiento en la PC y revoca sesiones. Hay límites persistentes por cuenta y vencimiento absoluto de sesión de dos horas. No se activó un segundo factor ni recuperación pública por correo.
+
+La comprobación actual pasa 100 pruebas, con pruebas HTTP y PostgreSQL y ejecución del código del formulario en un entorno de pruebas. No se pudo repetir la inspección visual del flujo nuevo porque la conexión de navegador dejó de estar disponible. El recorrido visual anterior, sin verificación, figura como evidencia histórica en el informe de intrusión. Mercado Pago real y rediseño siguen postergados.
+
 ### Revisión del 27 de noviembre
 
 Se corrigieron dos casos adicionales sin cambiar tarifas ni reservas existentes. Al cancelar una estadía con pago simulado aprobado, el pago conserva su estado y queda marcado para revisión; repetir la cancelación no duplica su auditoría. Si una confirmación queda esperando un bloqueo de la base, se vuelve a comprobar el vencimiento usando la hora efectiva de PostgreSQL al actualizar, tanto para transferencias como para pagos online simulados. Las pruebas reproducen esa espera y comprueban que no se confirme fuera de plazo. La suite actual pasa 72 pruebas, además del análisis estático y la comprobación de sintaxis.

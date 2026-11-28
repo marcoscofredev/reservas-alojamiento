@@ -45,6 +45,7 @@ test("No publica configuración, módulos privados, pruebas ni archivos fuera de
     const api = await start(t);
     for (const url of ["/.env", "/.env.maintenance", "/.env.example", "/.git/config", "/database.js", "/security.js", "/guest.js",
         '/booking-store.js', '/booking-routes.js', '/pricing.js', '/reservation-state.js',
+        '/.env.gmail-client.json','/.env.gmail-token.json','/gmail-mailer.js','/email-workflow.js','/commerce.js','/admin-recovery.js','/admin-login-guard.js',
         "/admin-routes.js", "/admin-password.js", "/admin-store.js",
         "/package-lock.json", "/tests/server.test.cjs", "/database/schema.sql", "/docs/datos-del-huesped.md",
         "/imagenes/%2e%2e%2f.env", "/api/admin/reservas"]) {
@@ -111,4 +112,22 @@ test("No permite elegir un estado confirmado ni devolver datos del huésped", as
     assert.deepEqual(list, [{ checkIn: "2026-12-01", checkOut: "2026-12-02" }]);
     const script = fs.readFileSync(path.join(__dirname, "../script.js"), "utf8");
     assert.equal(/innerHTML|outerHTML|insertAdjacentHTML|\beval\s*\(/.test(script), false);
+});
+
+test('Rutas manipuladas y separadores codificados no permiten leer archivos privados', async t => {
+    const api=await start(t);
+    for(const target of ['/imagenes/..%2f.env','/imagenes/%2e%2e%5c.env.maintenance',
+        '/imagenes/%252e%252e%252f.env','/imagenes/..%2f..%2fpackage.json',
+        '/imagenes/%00.env','/.env.maintenance.bak','/output/backups/',
+        '/api/admin/reservas%00','/API/ADMIN/reservas']) {
+        const response=await new Promise((resolve,reject)=>{
+            const request=http.get(api.base,{path:target},res=>{
+                let body='';res.setEncoding('utf8');res.on('data',chunk=>body+=chunk);
+                res.on('end',()=>resolve({status:res.statusCode,body}));
+            });
+            request.on('error',reject);
+        });
+        assert.ok([400,401,403,404,503].includes(response.status),target);
+        assert.equal(/PGPASSWORD|SESSION_SECRET|password_hash|at Layer/.test(response.body),false,target);
+    }
 });

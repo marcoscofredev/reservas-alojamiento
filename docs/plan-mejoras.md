@@ -4,6 +4,8 @@ Plan iniciado el 29 de octubre de 2026. Actualización principal: 26 de noviembr
 
 El propietario aportó el PDF completo del sistema de reservas y definió una versión local con pagos simbólicos, priorizando seguridad, estabilidad y código organizado. Ver [la comprobación actual de sus doce entregas](estado-plan-local.md) y [la guía del dueño](guia-dueno-local.md). El orden visual de este documento queda subordinado a esa prioridad: rediseño, menú móvil y preguntas desplegables se posponen.
 
+Actualización posterior: máximo público de siete noches, correo verificado antes de apartar fechas, avisos automáticos mediante cola cifrada y recuperación local del administrador con revocación de sesiones. Hay límites persistentes de login por cuenta y expiración absoluta de sesión. Pasan 100 pruebas; MFA y publicación siguen pendientes. La revisión visual nueva requiere volver a conectar un navegador, mientras que las reglas y el formulario ya se probaron por HTTP y ejecución automatizada de su código.
+
 Se retocaron las 14 fotos y se incorporó la galería ampliable y la portada aprobada. El propietario confirmó que ampliar, avanzar y cerrar funcionan. Ver [la entrega de fotos y galería](galeria-retocada.md). También se completó una limpieza focalizada del código y se repitió la revisión de seguridad: [cambios y verificación](limpieza-codigo.md). El menú móvil y las preguntas desplegables siguen pendientes. Los cambios de composición de la galería se postergaron por decisión del propietario.
 
 ## Base comprobada

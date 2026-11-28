@@ -6,6 +6,10 @@
     const panel = document.getElementById('pago-simulado');
     const description = document.getElementById('pago-descripcion');
     const actions = document.getElementById('pago-controles');
+    const emailField=document.getElementById('reserva-correo');
+    const verificationPanel=document.getElementById('verificacion-correo');
+    const verificationStatus=document.getElementById('estado-codigo');
+    let selectedDates,challenge,proof,verificationRequired=true,codeBusy=false;
     let current = null, busy = false;
     const key = 'durazno-solicitud-local';
     function remember(value) {
@@ -41,19 +45,49 @@
         show(data);
     }
     window.BookingFlow = {
-        showQuote(quote) {
+        showQuote(quote,dates) {
+            if(JSON.stringify(dates)!==JSON.stringify(selectedDates)){challenge=null;proof=null;if(verificationStatus)verificationStatus.textContent='';}
+            selectedDates=dates;
             document.getElementById('reserva-total').textContent = `Total simbólico: ${amount(quote.amountCents)} por ${quote.nights} ${quote.nights===1?'noche':'noches'}. El cobro se simula por el importe completo.`;
         },
         async reserve(requested) {
+            if(verificationRequired&&!proof)throw Object.assign(new Error('Correo sin verificar'),{publicMessage:'Verificá tu correo con el código recibido antes de guardar la solicitud.'});
             const data = await call('/api/solicitudes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-                checkIn:requested.checkIn,checkOut:requested.checkOut,guest:requested.guest,method:method.value,expectedAmountCents:requested.quote.amountCents
+                checkIn:requested.checkIn,checkOut:requested.checkOut,guest:requested.guest,method:method.value,expectedAmountCents:requested.quote.amountCents,verification:proof
             })});
+            proof=null;challenge=null;
             remember(data); show({...data,method:method.value});
             result.dataset.state='success';
             result.textContent='Solicitud de prueba guardada. Completá la simulación o revisá la transferencia desde el panel.';
             return data;
         }
     };
+    emailField?.addEventListener('input',()=>{proof=null;challenge=null;if(verificationStatus)verificationStatus.textContent='';});
+    verificationPanel?.addEventListener('click',async event=>{
+        const button=event.target.closest('#pedir-codigo,#validar-codigo');
+        if(!button||codeBusy||!selectedDates)return;
+        if(!emailField.reportValidity())return;
+        codeBusy=true;
+        for(const item of verificationPanel.querySelectorAll('button'))item.disabled=true;
+        try {
+            if(button.id==='pedir-codigo') {
+                proof=null;
+                const requested={...selectedDates,email:emailField.value.trim()};
+                const response=await call('/api/correo/codigo',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(requested)});
+                if(requested.email!==emailField.value.trim()||requested.checkIn!==selectedDates?.checkIn||requested.checkOut!==selectedDates?.checkOut)return;
+                challenge=response;
+                verificationStatus.textContent='Código solicitado. Revisá Recibidos y Spam; puede tardar unos segundos. Vence en 10 minutos. Las fechas todavía no están apartadas.';
+            } else {
+                if(!challenge)throw Object.assign(new Error('Código sin solicitar'),{publicMessage:'Primero pedí un código para estas fechas y correo.'});
+                const pending=challenge;
+                const response=await call('/api/correo/verificar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:pending.id,code:document.getElementById('codigo-correo').value.trim()})});
+                if(challenge!==pending)return;
+                proof=response;
+                verificationStatus.textContent='Correo verificado. Ya podés guardar la solicitud.';
+            }
+        } catch(error){verificationStatus.textContent=error.publicMessage||'No pudimos verificar el correo. Volvé a intentar sin considerar confirmada la solicitud.';}
+        finally{codeBusy=false;for(const item of verificationPanel.querySelectorAll('button'))item.disabled=false;}
+    });
     actions.addEventListener('click',async event=>{
         const button=event.target.closest('[data-payment-status], #actualizar-pago');
         if(!button || !current || busy) return;
@@ -72,6 +106,9 @@
         }
     });
     call('/api/configuracion').then(config=>{
+        verificationRequired=config.verificationRequired!==false;
+        if(verificationPanel)verificationPanel.hidden=!verificationRequired;
+        if(Number.isInteger(config.maxNights)) document.getElementById('reserva-total').textContent=`Desde la página podés reservar hasta ${config.maxNights} noches. Para estadías más largas, contactanos.`;
         method.querySelector('[value="online"]').disabled=!config.onlineEnabled;
         method.querySelector('[value="transfer"]').disabled=!config.transferEnabled;
         if(!config.onlineEnabled && config.transferEnabled) method.value='transfer';

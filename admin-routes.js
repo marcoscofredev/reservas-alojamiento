@@ -9,8 +9,9 @@ const Availability = require('./availability');
 const { validateGuest } = require('./guest');
 const { uuidPattern } = require('./booking-store');
 const { activeStatusSql } = require('./reservation-state');
+const {createLoginGuard}=require('./admin-login-guard');
 
-function mountAdmin(app, config, bookings, now = () => new Date()) {
+function mountAdmin(app, config, bookings, now = () => new Date(),workflow) {
     app.get(["/admin", "/admin/"], (req, res) => {
         res.set("Cache-Control", "no-store");
         res.sendFile("admin.html", { root: __dirname });
@@ -25,6 +26,7 @@ function mountAdmin(app, config, bookings, now = () => new Date()) {
     }
     const router = express.Router();
     const store = createAdminStore(config.pool);
+    const guard=createLoginGuard(config.pool);
     const sessions = new PgSession({
         pool: config.pool, schemaName: config.schemaName || "public", tableName: "admin_sessions",
         createTableIfMissing: false, pruneSessionInterval: config.pruneSessionInterval ?? 900
@@ -55,16 +57,26 @@ function mountAdmin(app, config, bookings, now = () => new Date()) {
             return res.status(401).json({ error: "Usuario o contraseña incorrectos." });
         }
         const user = await store.findUser(username);
+        if(await guard.blocked(username))return res.status(401).json({error:'Usuario o contraseña incorrectos. Si hubo varios intentos, esperá 15 minutos.'});
         const valid = await verifyPassword(password, user?.password_hash || await dummyHash);
-        if (!valid || !user?.active) return res.status(401).json({ error: "Usuario o contraseña incorrectos." });
+        if (!valid || !user?.active) {
+            await guard.failed(username);
+            return res.status(401).json({ error: "Usuario o contraseña incorrectos. Si hubo varios intentos, esperá 15 minutos." });
+        }
+        await guard.succeeded(username);
         await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
         req.session.adminId = user.id;
+        req.session.issuedAt=Date.now();
         req.session.csrf = randomBytes(32).toString("hex");
         await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
         res.json({ username: user.username, csrfToken: req.session.csrf });
     });
     router.use(async (req, res, next) => {
         if (!req.session.adminId) return res.status(401).json({ error: "Ingresá al panel para continuar." });
+        if(!Number.isSafeInteger(req.session.issuedAt)||Date.now()-req.session.issuedAt>2*60*60*1000||req.session.issuedAt>Date.now()+60000) {
+            await new Promise((resolve,reject)=>req.session.destroy(error=>error?reject(error):resolve()));
+            return res.status(401).json({error:'La sesión venció. Volvé a ingresar.'});
+        }
         const user = await store.activeUser(req.session.adminId);
         if (!user) {
             await new Promise((resolve, reject) => req.session.destroy(error => error ? reject(error) : resolve()));
@@ -74,6 +86,7 @@ function mountAdmin(app, config, bookings, now = () => new Date()) {
         next();
     });
     router.get("/session", (req, res) => res.json({ username: req.admin.username, csrfToken: req.session.csrf }));
+    router.get('/correos',async(req,res)=>res.json({enabled:workflow?.enabled||false,summary:workflow?await workflow.summary():[]}));
     router.get("/reservas", async (req, res) => {
         if (bookings) await bookings.expire();
         const { status = "active", limit = "25", offset = "0" } = req.query;

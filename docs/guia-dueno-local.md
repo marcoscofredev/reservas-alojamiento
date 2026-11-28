@@ -10,6 +10,8 @@ La PC y PostgreSQL deben estar encendidos. Esta dirección funciona en esa compu
 
 ## Practicar una reserva
 
+Actualización: la página permite hasta **siete noches** por solicitud. Para estadías de ocho noches o más, coordinar y cargarlas desde el panel privado. Antes de guardar, el visitante debe pedir un código en su propio correo y validarlo; el código no aparta fechas ni confirma pagos. Vence en diez minutos y no se comparte. Usar un nombre ficticio pero un correo propio para poder recibirlo. No usar direcciones de otras personas para las pruebas.
+
 1. Elegir una entrada y una salida libres. La salida no ocupa esa noche.
 2. Revisar el total simbólico. Por ejemplo, de viernes a lunes son dos noches de ARS 20.000 y una de ARS 15.000: ARS 55.000 en total.
 3. Completar nombre y correo ficticios; el teléfono es opcional.
@@ -27,6 +29,14 @@ Si se pierde una respuesta, actualizar el estado antes de repetir una operación
 - **Transferencias:** confirmar solo una transferencia ficticia en esta etapa. En producción, primero se comprueba que el dinero esté acreditado en la cuenta; un comprobante enviado no basta.
 - **Cancelar y liberar fechas:** cancela la estadía o bloqueo seleccionado y conserva el registro. Si el pago simulado estaba aprobado, queda marcado para revisión en el filtro «Todas». Cancelar no devuelve dinero ni cambia un pago aprobado a rechazado. En este simulador no se procesan devoluciones reales.
 - **Cerrar sesión:** oculta los datos y termina la sesión del panel. En una computadora compartida, cerrar la sesión siempre.
+
+El dueño recibe avisos en el correo del alojamiento. El visitante verificado recibe avisos de solicitud, confirmación y cancelación. Se conserva la etiqueta PRUEBA y no hay cobros reales. El panel muestra si hay mensajes en cola, aceptados por Google, fallidos o pendientes de revisión. Un correo aceptado por Google todavía puede acabar en Spam; el estado válido de la reserva es el del sistema.
+
+## Recuperar el acceso al panel desde la PC
+
+Ejecutar `npm.cmd run admin:reset-password` en la carpeta del proyecto, usando una terminal interactiva. Escribir el usuario y la contraseña nueva dos veces; la clave no se muestra y no debe mandarse al chat. Esto cierra todas las sesiones anteriores y deja registro del cambio. Usa la conexión de mantenimiento de esta PC; no existe un enlace público que permita cambiar contraseñas por correo.
+
+El acceso se bloquea temporalmente tras cinco intentos fallidos sobre una misma cuenta, además del límite por IP. El bloqueo dura quince minutos y persiste al reiniciar. Las sesiones duran como máximo dos horas aunque se siga usando el panel. Al actualizar desde versiones anteriores puede ser necesario volver a ingresar. No se cambió tu contraseña al instalar esta mejora. El segundo factor sigue pendiente de enrolamiento y no está activado.
 
 ## Diagnóstico y respaldo
 

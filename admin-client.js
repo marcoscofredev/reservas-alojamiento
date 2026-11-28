@@ -30,6 +30,7 @@ function showLogin() {
     document.getElementById('occupancy-days')?.replaceChildren();
     document.getElementById("admin-user").textContent = "";
     privatePanel.hidden = true;
+    document.getElementById('email-summary').textContent='';
     loginPanel.hidden = false;
 }
 function showPrivate(data) {
@@ -38,6 +39,14 @@ function showPrivate(data) {
     loginPanel.hidden = true;
     privatePanel.hidden = false;
     loadManagement().catch(error => showMessage(error.message, true));
+    loadEmailStatus();
+}
+async function loadEmailStatus() {
+    try {
+        const data=await request('/api/admin/correos');
+        const names={queued:'en cola',sending:'enviando',sent:'aceptados por Google',failed:'fallidos',uncertain:'para revisar, sin reenvío automático',expired:'vencidos'};
+        document.getElementById('email-summary').textContent=`Correos ${data.enabled?'habilitados':'pausados'}. ${data.summary.map(item=>`${item.count} ${names[item.status]}`).join('; ')}`;
+    } catch {document.getElementById('email-summary').textContent='No se pudo consultar el estado de los correos.';}
 }
 async function request(url, options = {}) {
     const response = await fetch(url, { cache: "no-store", credentials: "same-origin", signal: AbortSignal.timeout(10000), ...options });
@@ -177,7 +186,7 @@ logoutButton.addEventListener("click", async () => {
     }
 });
 filter.addEventListener("change", () => { offset = 0; loadReservations().catch(error => showMessage(error.message, true)); });
-document.getElementById("refresh-reservations").addEventListener("click", () => Promise.all([loadReservations(),loadManagement()]).catch(error => showMessage(error.message, true)));
+document.getElementById("refresh-reservations").addEventListener("click", () => Promise.all([loadReservations(),loadManagement(),loadEmailStatus()]).catch(error => showMessage(error.message, true)));
 previous.addEventListener("click", () => { offset = Math.max(0, offset - pageSize); loadReservations().catch(error => showMessage(error.message, true)); });
 next.addEventListener("click", () => { offset += pageSize; loadReservations().catch(error => showMessage(error.message, true)); });
 

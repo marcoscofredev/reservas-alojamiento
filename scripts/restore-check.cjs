@@ -21,7 +21,7 @@ async function check() {
         if(result.error||result.status!==0)throw new Error('No se pudo restaurar la copia en la base temporal.');
         restored=new Pool({...admin.options,password:admin.options.password,database:name});
         await restored.query('SELECT id,check_in,check_out,status FROM reservations LIMIT 0');
-        for(const table of ['admin_users','admin_sessions','admin_events','booking_settings','payments'])
+        for(const table of ['admin_users','admin_sessions','admin_events','booking_settings','payments','email_challenges','email_outbox','admin_login_failures'])
             await restored.query(`SELECT 1 FROM ${table} LIMIT 0`);
         console.log('Restauración verificada en una base temporal separada. La base del alojamiento no se modificó.');
     } finally {

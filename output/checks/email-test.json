@@ -1,0 +1,13 @@
+{
+  "testedAt": "2026-11-27T16:48:11.211Z",
+  "provider": "Gmail API",
+  "recipient": "cuenta principal del propietario autorizada en el chat",
+  "providerAccepted": true,
+  "inboxReceiptVerified": true,
+  "fixtureStatus": "confirmed",
+  "nights": 3,
+  "symbolicAmountCents": 5500000,
+  "automaticBookingNotificationsEnabled": true,
+  "receiptEvidence": "Recepción del mensaje confirmada por el propietario en este chat",
+  "notificationNote": "Actualización posterior: verificación y avisos conectados; pruebas nuevas usan un proveedor ficticio sin enviar mensajes reales."
+}

@@ -30,6 +30,9 @@ async function restrict() {
         await client.query('GRANT USAGE, SELECT ON SEQUENCE admin_events_id_seq TO durazno_app');
         await client.query('GRANT SELECT, INSERT, UPDATE ON payments TO durazno_app');
         await client.query('GRANT SELECT, UPDATE ON booking_settings TO durazno_app');
+        await client.query('GRANT SELECT, INSERT, UPDATE ON email_challenges, email_outbox TO durazno_app');
+        await client.query('GRANT SELECT, INSERT, UPDATE, DELETE ON admin_login_failures TO durazno_app');
+        await client.query('GRANT UPDATE (verified_contact) ON reservations TO durazno_app');
         await client.query('COMMIT');
         probe = new Pool({ ...admin.options, user: 'durazno_app', password });
         const check = await verifyDatabase(probe);

@@ -71,7 +71,8 @@ async function createAdmin() {
     console.log("Usuario creado. Reiniciá el servidor y abrí el panel para ingresar.");
 }
 
-createAdmin().catch(error => {
+if(require.main===module)createAdmin().catch(error => {
     console.error(error.code === "23505" ? "Ese usuario ya existe." : error.code ? "No se pudo crear el usuario. Verificá la base y ejecutá npm run db:migrate." : error.message);
     process.exitCode = 1;
 }).finally(() => pool.end());
+module.exports={hiddenQuestion,createAdmin};

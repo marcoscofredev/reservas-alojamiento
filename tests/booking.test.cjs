@@ -223,6 +223,70 @@ test('Flujo local: pagos, gestión privada y ataques sobre la única cabaña', {
                 assert.equal(result.paymentStatus,'approved');
             } finally {await holder.query('ROLLBACK');holder.release();}
         });
+        await run('Un visitante no puede usar el identificador de otra solicitud con su propio token',async()=>{
+            const first=await json(await create());
+            const second=await json(await create('online',{checkIn:'2026-12-08',checkOut:'2026-12-09'}));
+            for(const [victim,attacker] of [[first,second],[second,first]]) {
+                assert.equal((await get(`/api/solicitudes/${victim.id}`,attacker.accessToken)).status,404);
+                assert.equal((await simulate({...victim,accessToken:attacker.accessToken},'approved')).status,404);
+            }
+            assert.equal((await bookings.lookup(first.id,first.accessToken)).status,'pending_payment');
+            assert.equal((await bookings.lookup(second.id,second.accessToken)).status,'pending_payment');
+        });
+        await run('Inyección SQL y atributos de privilegio se almacenan como datos sin cambiar permisos ni totales',async()=>{
+            const name="Prueba '); DROP TABLE admin_users; -- <img src=x onerror=alert(1)>";
+            const injected=JSON.parse('{"__proto__":{"active":true},"constructor":{"prototype":{"active":true}},"status":"confirmed","source":"manual","amountCents":1,"accessToken":"elegido"}');
+            const created=await json(await create('online',undefined,{...injected,guest:{...guest,name,adminId,active:true}}));
+            assert.equal(created.status,'pending_payment');
+            assert.equal(created.amountCents,5500000);
+            assert.notEqual(created.accessToken,'elegido');
+            const row=(await pool.query('SELECT guest_name,source,status FROM reservations WHERE id=$1',[created.id])).rows[0];
+            assert.equal(row.guest_name,name);assert.equal(row.source,'web');assert.equal(row.status,'pending_payment');
+            assert.equal((await pool.query('SELECT count(*)::int AS n FROM admin_users')).rows[0].n,1);
+            assert.equal(Object.prototype.active,undefined);
+            assert.equal((await (await get('/api/reservas')).text()).includes(name),false);
+            for(const filename of ['admin-client.js','script.js','booking-client.js']) {
+                assert.equal(/innerHTML|outerHTML|insertAdjacentHTML|\beval\s*\(/.test(fs.readFileSync(path.join(__dirname,'..',filename),'utf8')),false);
+            }
+        });
+        await run('Cookies inventadas y tokens CSRF de otra sesión no autorizan cambios',async()=>{
+            const a=await login(),b=await login();
+            const fake='durazno.admin=s%3A'+randomBytes(32).toString('hex')+'.firma-inventada';
+            assert.equal((await fetch(base+'/api/admin/reservas',{headers:{Cookie:fake,'X-Forwarded-For':'127.0.0.1'}})).status,401);
+            const settings=await bookings.settings();
+            assert.equal((await post('/api/admin/configuracion',{...settings,weekday_cents:100},{Cookie:a.Cookie,'X-CSRF-Token':b['X-CSRF-Token']})).status,403);
+            assert.equal((await bookings.settings()).weekday_cents,1500000);
+            assert.equal((await post('/api/admin/logout',{},a)).status,200);
+            assert.equal((await fetch(base+'/api/admin/session',{headers:{Cookie:a.Cookie}})).status,401);
+            assert.equal((await fetch(base+'/api/admin/session',{headers:{Cookie:b.Cookie}})).status,200);
+        });
+        await run('Filtros SQL, parámetros duplicados y datos JSON mal tipados no filtran información',async()=>{
+            const session=await login();
+            for(const query of ['status=all%27%20OR%201%3D1--','limit=1%3BDROP%20TABLE%20reservations','status=active&status=all','offset=-1']) {
+                assert.equal((await fetch(base+'/api/admin/reservas?'+query,{headers:{Cookie:session.Cookie}})).status,400);
+            }
+            for(const body of [null,[],{checkIn:{'$ne':null},checkOut:'2026-12-07'},{checkIn:'2026-12-04',checkOut:'2026-12-07',method:'online',expectedAmountCents:5500000,guest:{name:['Persona'],email:guest.email}}]) {
+                const response=await post('/api/solicitudes',body);
+                assert.equal(response.status,400);
+                const text=await response.text();
+                assert.equal(/password_hash|PGPASSWORD|SELECT |at Layer/.test(text),false);
+            }
+            assert.equal((await pool.query('SELECT count(*)::int AS n FROM reservations')).rows[0].n,0);
+        });
+        await run('La página rechaza más de siete noches, incluso sin pasar por la cotización',async()=>{
+            for (const checkOut of ['2026-12-04','2027-11-26']) {
+                const response=await post('/api/solicitudes',{checkIn:'2026-11-26',checkOut,method:'transfer',guest,expectedAmountCents:1500000});
+                assert.equal(response.status,409);
+                assert.match((await response.json()).error,/hasta 7 noches/);
+            }
+            const quote=await get('/api/disponibilidad?checkIn=2026-11-26&checkOut=2026-12-04');
+            assert.equal(quote.status,409);assert.match((await quote.json()).error,/hasta 7 noches/);
+            assert.equal((await pool.query('SELECT count(*)::int AS n FROM reservations')).rows[0].n,0);
+            const seven=await create('transfer',{checkIn:'2026-12-01',checkOut:'2026-12-08'});
+            assert.equal(seven.status,201);
+            const manual=await bookings.manual({checkIn:'2026-12-10',checkOut:'2026-12-20',guest,block:false,note:''},adminId);
+            assert.equal(manual.status,'confirmed');
+        });
         await run('La carga manual funciona aun con una sola conexión disponible',async()=>{
             const single=new Pool({...admin.options,password:admin.options.password,options:`-c search_path=${schema}`,max:1,connectionTimeoutMillis:500});
             try {

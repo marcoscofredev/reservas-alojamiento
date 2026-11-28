@@ -72,13 +72,21 @@
                 <div id="reserva-acciones" class="reservation-actions" hidden>
                     <form id="form-reserva" aria-labelledby="titulo-datos-huesped" aria-describedby="nota-datos-huesped">
                         <h3 id="titulo-datos-huesped">Datos de quien reserva</h3>
-                        <p class="small-note" id="nota-datos-huesped">El nombre y el correo son obligatorios. Tus datos no se muestran en el calendario público. Por ahora, usá datos ficticios para practicar.</p>
+                        <p class="small-note" id="nota-datos-huesped">El nombre y el correo son obligatorios. Tus datos no se muestran en el calendario público. Para practicar, usá un nombre ficticio y un correo tuyo al que puedas recibir el código.</p>
                         <fieldset id="campos-reserva">
                             <legend class="visually-hidden">Datos de contacto de la reserva</legend>
                             <label for="reserva-nombre">Nombre y apellido</label>
                             <input type="text" id="reserva-nombre" name="name" autocomplete="name" minlength="2" maxlength="120" required>
                             <label for="reserva-correo">Correo electrónico</label>
                             <input type="email" id="reserva-correo" name="email" autocomplete="email" maxlength="254" required>
+                            <div id="verificacion-correo">
+                                <p class="small-note">Antes de apartar fechas, verificá tu correo. Recibirás un código; este paso no confirma una reserva.</p>
+                                <button type="button" id="pedir-codigo">Enviar código a mi correo</button>
+                                <label for="codigo-correo">Código de 6 dígitos</label>
+                                <input id="codigo-correo" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}">
+                                <button type="button" id="validar-codigo">Verificar código</button>
+                                <p id="estado-codigo" class="small-note" role="status" aria-live="polite"></p>
+                            </div>
                             <label for="reserva-telefono">Teléfono (opcional)</label>
                             <input type="tel" id="reserva-telefono" name="phone" autocomplete="tel" maxlength="30">
                             <p class="small-note" id="reserva-total"></p>
@@ -89,7 +97,7 @@
                             </select>
                             <button type="submit" id="guardar-reserva">Guardar reserva</button>
                         </fieldset>
-                        <p class="small-note">El importe se calcula por cada noche. Viernes y sábado usan la tarifa de fin de semana. No se envían correos automáticos.</p>
+                        <p class="small-note">Máximo de 7 noches desde la página. El importe se calcula por cada noche; viernes y sábado usan la tarifa de fin de semana. Los correos informan el estado, pero no reemplazan la confirmación del sistema.</p>
                     </form>
                 </div>
                 <p id="resultado-reserva" class="booking-result" role="status" aria-live="polite" aria-atomic="true"></p>

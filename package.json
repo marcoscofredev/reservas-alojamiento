@@ -17,6 +17,9 @@
     "lint": "eslint .",
     "test:load": "node scripts/load-test.cjs",
     "admin:create": "node database/create-admin.js",
+    "admin:reset-password": "node database/reset-admin.js",
+    "mail:authorize": "node scripts/authorize-gmail.cjs",
+    "mail:test": "node scripts/test-gmail.cjs",
     "images:prepare": "node scripts/prepare-gallery.cjs",
     "test": "node --test tests/*.test.cjs"
   },
