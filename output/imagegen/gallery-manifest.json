@@ -9,11 +9,11 @@
   },
   {
     "key": "matrimonial",
-    "source": "matrimonial-retoque-natural.png",
-    "width": 1672,
-    "height": 941,
+    "source": "seleccion-diciembre/matrimonial.png",
+    "width": 1448,
+    "height": 1086,
     "thumbnailWidth": 640,
-    "thumbnailHeight": 360
+    "thumbnailHeight": 480
   },
   {
     "key": "cocina",
@@ -25,19 +25,19 @@
   },
   {
     "key": "sala-de-estar",
-    "source": "sala-de-estar-retoque-natural.png",
-    "width": 1672,
-    "height": 941,
+    "source": "seleccion-diciembre/sala-de-estar.png",
+    "width": 1448,
+    "height": 1086,
     "thumbnailWidth": 640,
-    "thumbnailHeight": 360
+    "thumbnailHeight": 480
   },
   {
     "key": "habitacion",
-    "source": "habitacion-retoque-natural.png",
-    "width": 1672,
-    "height": 941,
+    "source": "seleccion-diciembre/habitacion.png",
+    "width": 1448,
+    "height": 1086,
     "thumbnailWidth": 640,
-    "thumbnailHeight": 360
+    "thumbnailHeight": 480
   },
   {
     "key": "comedor",
@@ -49,11 +49,11 @@
   },
   {
     "key": "frente-2",
-    "source": "frente-2-retoque-natural.png",
-    "width": 1672,
-    "height": 941,
+    "source": "seleccion-diciembre/frente-2.png",
+    "width": 1448,
+    "height": 1086,
     "thumbnailWidth": 640,
-    "thumbnailHeight": 360
+    "thumbnailHeight": 480
   },
   {
     "key": "frente-entrada",
@@ -65,35 +65,19 @@
   },
   {
     "key": "cocina-2",
-    "source": "cocina-2-retoque-natural.png",
-    "width": 1672,
-    "height": 941,
+    "source": "seleccion-diciembre/cocina-2.png",
+    "width": 1086,
+    "height": 1448,
     "thumbnailWidth": 640,
-    "thumbnailHeight": 360
+    "thumbnailHeight": 853
   },
   {
     "key": "bano",
-    "source": "bano-retoque-natural.png",
-    "width": 941,
-    "height": 1672,
+    "source": "seleccion-diciembre/bano.png",
+    "width": 1448,
+    "height": 1086,
     "thumbnailWidth": 640,
-    "thumbnailHeight": 1137
-  },
-  {
-    "key": "ducha",
-    "source": "ducha-retoque-natural.png",
-    "width": 1672,
-    "height": 941,
-    "thumbnailWidth": 640,
-    "thumbnailHeight": 360
-  },
-  {
-    "key": "lavamanos",
-    "source": "lavamanos-retoque-natural.png",
-    "width": 1672,
-    "height": 941,
-    "thumbnailWidth": 640,
-    "thumbnailHeight": 360
+    "thumbnailHeight": 480
   },
   {
     "key": "pueblo-1",

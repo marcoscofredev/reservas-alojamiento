@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="es" data-layout="__LAYOUT__">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Propuesta __LAYOUT__ · El Durazno Alojamiento</title>
+    <link rel="stylesheet" href="/editorial.css">
+    <script src="/assets/design/gsap.min.js" defer></script>
+    <script src="/site-ui.js" defer></script>
+    <script src="/gallery.js" defer></script>
+</head>
+<body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <header class="site-header">
+        <div class="header-inner">
+            <a class="wordmark" href="#inicio" aria-label="El Durazno, inicio"><strong>El Durazno</strong><span>Alojamiento · Andacollo</span></a>
+            <button class="menu-toggle" type="button" aria-controls="site-nav" aria-expanded="false">Menú<span aria-hidden="true" class="menu-lines"></span></button>
+            <nav id="site-nav" class="site-nav" aria-label="Navegación principal">
+                <a href="#alojamiento">La cabaña</a>
+                <a href="#servicios">Servicios</a>
+                <a target="_top" href="/#ubicacion">El entorno</a>
+                <a href="#contacto">Contacto</a>
+            </nav>
+            <a class="button header-booking" target="_top" href="/#disponibilidad">Ver disponibilidad</a>
+        </div>
+    </header>
+    <main id="contenido">
+        <section class="hero page-width" id="inicio" aria-labelledby="hero-title">
+            <div class="hero-copy" data-reveal>
+                <p class="eyebrow">Andacollo, Neuquén · Patagonia argentina</p>
+                <h1 id="hero-title"><span>Una pausa</span> <em>entre montañas.</em></h1>
+                <p class="hero-description">Una cabaña de madera, atención familiar y espacio para cinco. Tu lugar para descansar y conocer el norte neuquino.</p>
+                <div class="hero-actions"><a class="button" target="_top" href="/#disponibilidad">Ver disponibilidad</a><a class="quiet-link" href="#alojamiento">Conocé la cabaña</a></div>
+                <p class="location-note">Frente a la ruta 43, en Andacollo.</p>
+            </div>
+            <figure class="hero-photo" data-reveal>
+                <a href="/imagenes/galeria/frente-1.jpg" data-gallery data-caption="Frente de la cabaña" aria-label="Ampliar foto: Frente de la cabaña">
+                    <img src="/imagenes/galeria/frente-1.jpg" srcset="/imagenes/galeria/frente-1-thumb.jpg 640w, /imagenes/galeria/frente-1.jpg 1672w" sizes="(max-width: 760px) calc(100vw - 40px), 65vw" width="1672" height="941" alt="La cabaña El Durazno, de madera y techo verde, rodeada de árboles." fetchpriority="high" decoding="async">
+                </a>
+                <figcaption>El Durazno, tu lugar en Andacollo.</figcaption>
+            </figure>
+        </section>
+        <div class="stay-facts page-width" aria-label="La estadía de un vistazo" data-reveal>
+            <p><strong>Hasta 5 personas</strong><span>La cabaña completa para ustedes</span></p>
+            <p><strong>2 dormitorios</strong><span>Un espacio para descansar</span></p>
+            <p><strong>Andacollo, Neuquén</strong><span>En el norte de la Patagonia</span></p>
+        </div>
+        <section class="interior page-width" id="alojamiento" aria-labelledby="interior-title">
+            <header class="section-heading" data-reveal>
+                <div><p class="eyebrow">La cabaña</p><h2 id="interior-title">Un lugar sencillo.<br><em>Todo lo que necesitás.</em></h2></div>
+                <p>Dos dormitorios, cocina equipada y living comedor. Ambientes cálidos para compartir una comida, hacer una pausa y sentirte a gusto.</p>
+            </header>
+            <div class="room-photos">
+                <figure data-reveal>
+                    <a href="/imagenes/galeria/matrimonial.jpg" data-gallery data-caption="Dormitorio matrimonial" aria-label="Ampliar foto: Dormitorio matrimonial"><img src="/imagenes/galeria/matrimonial.jpg" srcset="/imagenes/galeria/matrimonial-thumb.jpg 640w, /imagenes/galeria/matrimonial.jpg 1448w" sizes="(max-width: 760px) calc(100vw - 40px), 50vw" width="1448" height="1086" alt="Dormitorio matrimonial con paredes de madera, ropa de cama y toallas." loading="lazy" decoding="async"></a>
+                    <figcaption><strong>Dormitorio matrimonial</strong><span>Ropa de cama, toallas y descanso.</span></figcaption>
+                </figure>
+                <figure data-reveal>
+                    <a href="/imagenes/galeria/sala-de-estar.jpg" data-gallery data-caption="Sala de estar" aria-label="Ampliar foto: Sala de estar"><img src="/imagenes/galeria/sala-de-estar.jpg" srcset="/imagenes/galeria/sala-de-estar-thumb.jpg 640w, /imagenes/galeria/sala-de-estar.jpg 1448w" sizes="(max-width: 760px) calc(100vw - 40px), 50vw" width="1448" height="1086" alt="Sala de estar de madera con sillón azul y ventanas con luz natural." loading="lazy" decoding="async"></a>
+                    <figcaption><strong>Sala de estar</strong><span>Un espacio para estar y compartir.</span></figcaption>
+                </figure>
+            </div>
+            <div class="services" id="servicios" data-reveal>
+                <p class="eyebrow">Para tu estadía</p>
+                <ul>
+                    <li><img class="service-icon" src="/assets/design/utensils.svg" width="30" height="30" alt="" aria-hidden="true"><strong>Cocina equipada</strong><span>Microondas, cocina, utensilios y vajilla para preparar tus comidas.</span></li>
+                    <li><img class="service-icon" src="/assets/design/wifi.svg" width="30" height="30" alt="" aria-hidden="true"><strong>Wifi y calefacción</strong><span>Conexión y ambientes calefaccionados para acompañar tu estadía.</span></li>
+                    <li><img class="service-icon" src="/assets/design/bed-double.svg" width="30" height="30" alt="" aria-hidden="true"><strong>Ropa de cama y toallas</strong><span>Incluimos ropa de cama, toallas y toallones.</span></li>
+                    <li><img class="service-icon" src="/assets/design/trees.svg" width="30" height="30" alt="" aria-hidden="true"><strong>Patio, estacionamiento y parrilla</strong><span>Espacio exterior para disfrutar y lugar para estacionar.</span></li>
+                </ul>
+            </div>
+            <div class="stay-details" data-reveal>
+                <div><h3>Para organizar tu llegada</h3><p><strong>Entrada desde las 14:00 · Salida hasta las 11:00.</strong> La cabaña tiene dos dormitorios y un baño con ducha y bidet. Actualmente no se aceptan mascotas y no cuenta con televisión.</p></div>
+                <div><h3>Tu estadía, paso a paso</h3><p>Elegí entrada y salida en el calendario y consultá las noches disponibles. Desde la web podés solicitar hasta <strong>7 noches</strong>; para una estadía más larga, escribinos por WhatsApp.</p></div>
+            </div>
+        </section>
+        <section class="contact-strip page-width" id="contacto" aria-label="Consultar por tu estadía" data-reveal>
+            <div><p class="eyebrow">Estamos para ayudarte</p><h2>Hablemos de tu próxima escapada.</h2></div>
+            <div class="contact-actions"><a class="button" target="_top" href="/#disponibilidad">Ver disponibilidad</a><a class="quiet-link" href="https://wa.me/542942547843" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp</a></div>
+        </section>
+    </main>
+    <footer class="site-footer page-width"><p>El Durazno · Alojamiento familiar en Andacollo, Neuquén.</p><a href="/propuestas/">Volver a comparar los diseños</a></footer>
+    <dialog id="gallery-dialog" class="gallery-dialog" aria-labelledby="gallery-title">
+        <div class="gallery-dialog-top"><h2 id="gallery-title">Fotos de El Durazno</h2><button type="button" id="gallery-close" autofocus>Cerrar</button></div>
+        <figure><img id="gallery-image" alt="" decoding="async"><figcaption id="gallery-caption"></figcaption></figure>
+        <div class="gallery-controls"><button type="button" id="gallery-previous" aria-label="Foto anterior">Anterior</button><p id="gallery-counter" role="status" aria-live="polite"></p><button type="button" id="gallery-next" aria-label="Foto siguiente">Siguiente</button></div>
+        <p id="gallery-error" role="status"></p>
+    </dialog>
+</body>
+</html>

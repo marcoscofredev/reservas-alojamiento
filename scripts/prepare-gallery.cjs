@@ -5,17 +5,15 @@ const sharp = require("sharp");
 const project = path.join(__dirname, "..");
 const photos = {
     "frente-1": "frente-1-retoque-natural-v2.png",
-    matrimonial: "matrimonial-retoque-natural.png",
+    matrimonial: "seleccion-diciembre/matrimonial.png",
     cocina: "cocina-retoque-natural-v2.png",
-    "sala-de-estar": "sala-de-estar-retoque-natural.png",
-    habitacion: "habitacion-retoque-natural.png",
+    "sala-de-estar": "seleccion-diciembre/sala-de-estar.png",
+    habitacion: "seleccion-diciembre/habitacion.png",
     comedor: "comedor-retoque-natural.png",
-    "frente-2": "frente-2-retoque-natural.png",
+    "frente-2": "seleccion-diciembre/frente-2.png",
     "frente-entrada": "frente-entrada-retoque-natural.png",
-    "cocina-2": "cocina-2-retoque-natural.png",
-    bano: "bano-retoque-natural.png",
-    ducha: "ducha-retoque-natural.png",
-    lavamanos: "lavamanos-retoque-natural.png",
+    "cocina-2": "seleccion-diciembre/cocina-2.png",
+    bano: "seleccion-diciembre/bano.png",
     "pueblo-1": "pueblo-1-retoque-natural.png",
     "pueblo-2": "pueblo-2-retoque-natural.png"
 };
@@ -33,6 +31,7 @@ async function prepare() {
             .jpeg({ quality: 85, mozjpeg: true }).toFile(path.join(directory, `${key}-thumb.jpg`));
         manifest.push({ key, source, width: metadata.width, height: metadata.height, thumbnailWidth: thumbnail.width, thumbnailHeight: thumbnail.height });
     }
+    await fs.mkdir(path.join(project, "output/imagegen"), { recursive: true });
     await fs.writeFile(path.join(project, "output/imagegen/gallery-manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
     console.log(`Preparadas ${manifest.length} fotos y sus miniaturas. Se conservaron los PNG y las fotos originales.`);
 }

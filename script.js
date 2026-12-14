@@ -34,8 +34,14 @@ function showResult(message, state = "") {
     resultado.dataset.state = state;
 }
 
+function publicStayError(checkIn, checkOut) {
+    const maxNights = window.BookingFlow?.maxNights;
+    return Number.isInteger(maxNights) && maxNights > 0 && Availability.nights(checkIn, checkOut) > maxNights
+        ? `Las reservas desde la página admiten hasta ${maxNights} noches. Para una estadía más larga, contactanos.` : "";
+}
+
 function canEnd(date) {
-    return Boolean(selection.checkIn) && !Availability.validate(selection.checkIn, date, reservations, limits);
+    return Boolean(selection.checkIn) && !Availability.validate(selection.checkIn, date, reservations, limits) && !publicStayError(selection.checkIn, date);
 }
 
 function updateHelp() {
@@ -43,7 +49,8 @@ function updateHelp() {
         calendarHelp.textContent = "Elegí tu fecha de entrada.";
     } else if (!selection.checkOut) {
         calendarHelp.textContent = "Ahora elegí la salida. Podés salir el día que comienza otra reserva, sin ocupar esa noche.";
-    } else if (Availability.validate(selection.checkIn, selection.checkOut, reservations, limits)) {
+        if (window.BookingFlow?.maxNights) calendarHelp.textContent += ` Máximo de ${window.BookingFlow.maxNights} noches desde la página.`;
+    } else if (Availability.validate(selection.checkIn, selection.checkOut, reservations, limits) || publicStayError(selection.checkIn, selection.checkOut)) {
         calendarHelp.textContent = "Revisá las fechas ingresadas. Podés elegir una nueva entrada en el calendario.";
     } else {
         const nights = Availability.nights(selection.checkIn, selection.checkOut);
@@ -154,7 +161,7 @@ async function updateResult() {
         return;
     }
 
-    const error = Availability.validate(checkIn, checkOut, [], limits);
+    const error = Availability.validate(checkIn, checkOut, [], limits) || publicStayError(checkIn, checkOut);
 
     if (error) {
         showResult(error, "error");
@@ -177,7 +184,9 @@ async function updateResult() {
         }
 
         if (!response.ok) {
-            throw new Error("Falló la consulta.");
+            const publicMessage = response.status >= 400 && response.status < 500 &&
+                typeof data?.error === "string" && data.error.length <= 300 ? data.error : undefined;
+            throw Object.assign(new Error("Falló la consulta."), { publicMessage });
         }
 
         if (
@@ -211,14 +220,14 @@ async function updateResult() {
         verifiedSelection = { checkIn, checkOut, ...(data.quote ? { quote: data.quote } : {}) };
         if (data.quote && window.BookingFlow) window.BookingFlow.showQuote(data.quote,{checkIn,checkOut});
         reservationActions.hidden = false;
-    } catch {
+    } catch (error) {
         if (
             requestId === availabilityRequestId &&
             checkIn === selection.checkIn &&
             checkOut === selection.checkOut
         ) {
             showResult(
-                "No pudimos consultar la disponibilidad. Probá nuevamente.",
+                error.publicMessage || "No pudimos consultar la disponibilidad. Probá nuevamente.",
                 "error"
             );
         }
@@ -310,6 +319,12 @@ reservationForm.addEventListener("submit", async function (event) {
         reserveButton.disabled = false;
         guestFields.disabled = false;
         reserveButton.setAttribute("aria-busy", "false");
+    }
+});
+window.addEventListener('booking-limits-updated', () => {
+    if (!calendar.hidden && !reservationInFlight) {
+        renderCalendar();
+        if (selection.checkIn && selection.checkOut) updateResult();
     }
 });
 window.addEventListener("pageshow", () => {

@@ -30,12 +30,13 @@ async function googleToken(parameters, request = fetch) {
         body:new URLSearchParams(parameters),signal:AbortSignal.timeout(10000),redirect:'error'
     });
     const result = await response.json();
-    if (!response.ok || typeof result.access_token !== 'string') throw new Error('Google no autorizó el envío. Revisá o renová la conexión del correo.');
+    if (!response.ok || typeof result.access_token !== 'string') throw Object.assign(new Error('Google no autorizó el envío. Revisá o renová la conexión del correo.'),{mailState:result.error==='invalid_grant'?'reauthorize':'unavailable'});
     if (result.scope && result.scope.split(' ').some(scope=>scope!==sendScope)) throw new Error('Google devolvió permisos más amplios que el envío de correo.');
     return result;
 }
 function createGmailMailer({ request = fetch, client, refreshToken, tokenPath = tokenFile } = {}) {
     let access, expires=0, refreshing;
+    const health={state:'not_checked',checkedAt:null};
     async function accessToken() {
         if (access && Date.now()<expires) return access;
         if (!refreshing) refreshing=(async()=>{
@@ -49,10 +50,16 @@ function createGmailMailer({ request = fetch, client, refreshToken, tokenPath = 
         return refreshing;
     }
     return {
+        status(){return {...health};},
+        async check(){
+            health.checkedAt=new Date().toISOString();
+            try{await accessToken();health.state='ready';}catch(error){health.state=error.mailState||'unavailable';}
+            return {...health};
+        },
         async send(message) {
             const raw=buildMessage(message);
             let token;
-            try{token=await accessToken();}catch(error){error.delivery='not_sent';throw error;}
+            try{token=await accessToken();health.state='ready';health.checkedAt=new Date().toISOString();}catch(error){health.state=error.mailState||'unavailable';health.checkedAt=new Date().toISOString();error.delivery='not_sent';throw error;}
             let response;
             try {
                 response=await request('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',{
@@ -60,7 +67,7 @@ function createGmailMailer({ request = fetch, client, refreshToken, tokenPath = 
                     body:JSON.stringify({raw}),signal:AbortSignal.timeout(10000),redirect:'error'
                 });
             } catch {throw new Error('No se pudo comprobar el envío. No repitas automáticamente: el correo puede haberse enviado.');}
-            if(response.status===401){access=undefined;expires=0;}
+            if(response.status===401){access=undefined;expires=0;health.state='reauthorize';}
             if(!response.ok) throw Object.assign(new Error('Google rechazó el envío de correo. Revisá la conexión y los límites de la cuenta.'),{delivery:response.status>=400&&response.status<500?'not_sent':'uncertain'});
             const result=await response.json();
             if(typeof result.id!=='string')throw new Error('No se pudo comprobar el envío del correo.');

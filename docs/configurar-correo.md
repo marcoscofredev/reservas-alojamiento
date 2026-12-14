@@ -1,5 +1,8 @@
 # Configurar Gmail para El Durazno
 
+Actualización del 28 de noviembre de 2026: diagnóstico privado, vigilancia de Gmail, segundo factor TOTP preparado y respaldos locales cifrados automáticos. Ver [la entrega actual y sus límites](backend-seguridad-estabilidad.md). El enrolamiento del dueño sigue pendiente.
+
+
 Remitente acordado: `duraznoalojamiento@gmail.com`. Gmail API está habilitada y el dueño completó la autorización renovable de solo envío, con credenciales privadas guardadas y excluidas de Git. El dueño confirmó la recepción del único correo de prueba enviado a su cuenta principal. La base principal mantuvo cero reservas. Ver `output/checks/email-test.json`, sin claves ni tokens.
 
 La actualización posterior conecta la verificación y los avisos a las solicitudes, confirmaciones y cancelaciones. El envío está habilitado localmente con `MAIL_ENABLED=1`; no implica habilitar cobros reales.

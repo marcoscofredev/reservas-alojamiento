@@ -25,6 +25,7 @@ async function restrict() {
         await client.query('GRANT SELECT, INSERT ON reservations TO durazno_app');
         await client.query('GRANT UPDATE (status, expires_at) ON reservations TO durazno_app');
         await client.query('GRANT SELECT ON admin_users TO durazno_app');
+        await client.query('GRANT UPDATE(mfa_last_step,mfa_recovery_hashes) ON admin_users TO durazno_app');
         await client.query('GRANT SELECT, INSERT, UPDATE, DELETE ON admin_sessions TO durazno_app');
         await client.query('GRANT SELECT, INSERT ON admin_events TO durazno_app');
         await client.query('GRANT USAGE, SELECT ON SEQUENCE admin_events_id_seq TO durazno_app');

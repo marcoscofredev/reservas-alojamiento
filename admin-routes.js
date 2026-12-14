@@ -10,6 +10,7 @@ const { validateGuest } = require('./guest');
 const { uuidPattern } = require('./booking-store');
 const { activeStatusSql } = require('./reservation-state');
 const {createLoginGuard}=require('./admin-login-guard');
+const {createMfa,consumeMfa}=require('./admin-mfa');
 
 function mountAdmin(app, config, bookings, now = () => new Date(),workflow) {
     app.get(["/admin", "/admin/"], (req, res) => {
@@ -27,6 +28,7 @@ function mountAdmin(app, config, bookings, now = () => new Date(),workflow) {
     const router = express.Router();
     const store = createAdminStore(config.pool);
     const guard=createLoginGuard(config.pool);
+    const mfa=createMfa(config.secret);
     const sessions = new PgSession({
         pool: config.pool, schemaName: config.schemaName || "public", tableName: "admin_sessions",
         createTableIfMissing: false, pruneSessionInterval: config.pruneSessionInterval ?? 900
@@ -52,7 +54,7 @@ function mountAdmin(app, config, bookings, now = () => new Date(),workflow) {
         message: { error: "Demasiados intentos de acceso. Esperá 15 minutos antes de volver a intentar." }
     }), async (req, res) => {
         if (!req.is("application/json")) return res.status(415).json({ error: "Enviá los datos en formato JSON." });
-        const { username, password } = req.body || {};
+        const { username, password, secondFactor } = req.body || {};
         if (typeof username !== "string" || !/^[a-z0-9._-]{3,64}$/.test(username) || typeof password !== "string" || password.length > 128) {
             return res.status(401).json({ error: "Usuario o contraseña incorrectos." });
         }
@@ -61,11 +63,20 @@ function mountAdmin(app, config, bookings, now = () => new Date(),workflow) {
         const valid = await verifyPassword(password, user?.password_hash || await dummyHash);
         if (!valid || !user?.active) {
             await guard.failed(username);
+            app.locals.operations?.record('login_failed');
             return res.status(401).json({ error: "Usuario o contraseña incorrectos. Si hubo varios intentos, esperá 15 minutos." });
         }
+        const factor=await consumeMfa(config.pool,mfa,user.id,secondFactor,Date.now(),user.password_hash);
+        if(!factor.valid){
+            await guard.failed(username);
+            app.locals.operations?.record('login_failed');
+            return res.status(401).json({error:'No se pudo verificar el acceso. Revisá usuario, contraseña y segundo factor.'});
+        }
         await guard.succeeded(username);
+        app.locals.operations?.record('login_succeeded');
         await new Promise((resolve, reject) => req.session.regenerate(error => error ? reject(error) : resolve()));
         req.session.adminId = user.id;
+        req.session.mfaVerified=factor.enabled;
         req.session.issuedAt=Date.now();
         req.session.csrf = randomBytes(32).toString("hex");
         await new Promise((resolve, reject) => req.session.save(error => error ? reject(error) : resolve()));
@@ -78,7 +89,7 @@ function mountAdmin(app, config, bookings, now = () => new Date(),workflow) {
             return res.status(401).json({error:'La sesión venció. Volvé a ingresar.'});
         }
         const user = await store.activeUser(req.session.adminId);
-        if (!user) {
+        if (!user || (user.mfa_enabled&&!req.session.mfaVerified)) {
             await new Promise((resolve, reject) => req.session.destroy(error => error ? reject(error) : resolve()));
             return res.status(401).json({ error: "La sesión ya no está activa." });
         }
@@ -86,7 +97,11 @@ function mountAdmin(app, config, bookings, now = () => new Date(),workflow) {
         next();
     });
     router.get("/session", (req, res) => res.json({ username: req.admin.username, csrfToken: req.session.csrf }));
-    router.get('/correos',async(req,res)=>res.json({enabled:workflow?.enabled||false,summary:workflow?await workflow.summary():[]}));
+    router.get('/correos',async(req,res)=>res.json({enabled:workflow?.enabled||false,health:workflow?.mailHealth?.()||{state:'disabled'},summary:workflow?await workflow.summary():[]}));
+    router.get('/diagnostico',async(req,res)=>{
+        const row=(await config.pool.query('SELECT mfa_secret IS NOT NULL AS enabled FROM admin_users WHERE id=$1',[req.admin.id])).rows[0];
+        res.json({mfaEnabled:row.enabled,operations:await app.locals.operations?.status()||null,backup:await app.locals.backupStatus?.()||null});
+    });
     router.get("/reservas", async (req, res) => {
         if (bookings) await bookings.expire();
         const { status = "active", limit = "25", offset = "0" } = req.query;

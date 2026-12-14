@@ -39,12 +39,20 @@ test("Las cabeceras bloquean scripts ajenos y marcos, conservando el mapa", asyn
     assert.equal(/\sstyle\s*=|\son\w+\s*=/i.test(html), false);
     assert.equal((await api.get("/script.js")).status, 200);
     assert.equal((await api.get("/style.css")).status, 200);
+    for (const url of ['/editorial.css','/site-ui.js','/assets/design/gsap.min.js','/assets/design/wifi.svg']) {
+        const asset = await api.get(url);
+        assert.equal(asset.status, 200);
+        assert.equal(asset.headers.get('x-content-type-options'), 'nosniff');
+    }
+    assert.equal((await api.get('/assets/design/package.json')).status, 404);
+    assert.equal((await api.get('/assets/design/../../../.env')).status, 404);
 });
 
 test("No publica configuración, módulos privados, pruebas ni archivos fuera de imágenes", async t => {
     const api = await start(t);
     for (const url of ["/.env", "/.env.maintenance", "/.env.example", "/.git/config", "/database.js", "/security.js", "/guest.js",
         '/booking-store.js', '/booking-routes.js', '/pricing.js', '/reservation-state.js',
+        '/admin-mfa.js','/backup-crypto.js','/operations.js','/.env.backup-key','/output/operations/events.jsonl','/output/backups/status.json',
         '/.env.gmail-client.json','/.env.gmail-token.json','/gmail-mailer.js','/email-workflow.js','/commerce.js','/admin-recovery.js','/admin-login-guard.js',
         "/admin-routes.js", "/admin-password.js", "/admin-store.js",
         "/package-lock.json", "/tests/server.test.cjs", "/database/schema.sql", "/docs/datos-del-huesped.md",

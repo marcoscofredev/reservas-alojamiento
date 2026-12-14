@@ -21,7 +21,10 @@
     "mail:authorize": "node scripts/authorize-gmail.cjs",
     "mail:test": "node scripts/test-gmail.cjs",
     "images:prepare": "node scripts/prepare-gallery.cjs",
-    "test": "node --test tests/*.test.cjs"
+    "test": "node --test tests/*.test.cjs",
+    "design:assets": "node scripts/prepare-design-assets.cjs",
+    "admin:mfa": "node database/setup-mfa.js",
+    "admin:mfa:disable": "node database/setup-mfa.js --disable"
   },
   "repository": {
     "type": "git",
@@ -31,7 +34,9 @@
   "author": "",
   "license": "ISC",
   "type": "commonjs",
-  "engines": { "node": ">=24" },
+  "engines": {
+    "node": ">=24"
+  },
   "bugs": {
     "url": "https://github.com/marcoscofredev/Reservas-Alojamiento/issues"
   },
@@ -42,12 +47,15 @@
     "express-rate-limit": "^8.7.1",
     "express-session": "^1.19.0",
     "helmet": "^8.3.0",
+    "otplib": "13.6.0",
     "pg": "^8.23.1"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",
+    "gsap": "3.15.1",
+    "lucide-static": "1.82.0",
     "sharp": "^0.35.5"
   }
 }

@@ -1,0 +1,36 @@
+✔ El formulario impide reservar sin verificar y envía el comprobante después del código (54.3008ms)
+✔ Cambiar el correo o las fechas invalida la verificación anterior (2.3242ms)
+✔ Una respuesta de código atrasada no verifica el correo nuevo y el doble clic no duplica el pedido (2.6286ms)
+✔ Se abre en el mes actual, limita la navegación y marca el pasado (54.6547ms)
+✔ Marca noches ocupadas y permite seleccionar entrada al finalizar una reserva (4.2127ms)
+✔ Permite salir al comenzar otra reserva, pero impide saltar sobre noches ocupadas (4.2651ms)
+✔ Una nueva entrada limpia el resultado anterior sin requerir un formulario (4.2762ms)
+✔ Selecciona una estadía que cruza de mes y llega al límite de un año (5.7065ms)
+✔ Usa los datos del servidor y no mantiene una copia de las reservas anteriores (2.1226ms)
+✔ Actualizar disponibilidad incorpora reservas nuevas sin recargar toda la página (2.9423ms)
+✔ Mientras carga, no ofrece un calendario vacío ni borra el mensaje al mostrar la página (1.7314ms)
+✔ Si falla la red, HTTP o los datos, oculta el calendario y conserva el error (6.8784ms)
+✔ Una respuesta vacía válida permite elegir fechas (1.838ms)
+✔ Solo ofrece crear una reserva después de consultar al servidor, sin crearla automáticamente (2.279ms)
+✔ El calendario permite siete noches y deshabilita salidas más largas, incluso al cambiar de mes (4.0644ms)
+✔ Si la configuración llega después de seleccionar, invalida una estadía que excede el máximo (2.8429ms)
+✔ Distingue los rechazos de duración y de cuota de un fallo interno sin permitir guardar (6.2907ms)
+✔ La selección crea una reserva simulada, refresca las noches y limpia la selección (3.1028ms)
+✔ Un doble clic envía una sola solicitud y desactiva el calendario durante el envío (4.2547ms)
+✔ Si las noches se ocuparon después de consultar, informa el conflicto y actualiza el calendario (3.3507ms)
+✔ Ante fallos de consulta, datos incoherentes o fechas ocupadas no permite crear (12.0485ms)
+✔ Un fallo al enviar no muestra una confirmación falsa ni deja el calendario bloqueado (3.6482ms)
+✔ Las respuestas atrasadas no reemplazan la selección más reciente (5.5643ms)
+✔ Borrar fechas invalida una consulta pendiente (2.5728ms)
+✔ Si la reserva se creó pero falla la actualización, comunica ambos resultados correctamente (2.6655ms)
+✔ Envía los datos del huésped solo al guardar y limpia los campos al confirmar (3.5256ms)
+✔ Los campos inválidos no envían y un rechazo del servidor conserva lo escrito (4.2724ms)
+✔ El recorrido del calendario consulta y crea a través de un servidor HTTP real de prueba (311.8986ms)
+ℹ tests 28
+ℹ suites 0
+ℹ pass 28
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 543.7622

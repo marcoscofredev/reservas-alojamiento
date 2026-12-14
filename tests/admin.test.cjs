@@ -80,6 +80,7 @@ test("Panel con PostgreSQL: sesión, privacidad, cancelación, auditoría y bloq
         await pool.query(fs.readFileSync(path.join(__dirname, "../database/migrations/002-admin-panel.sql"), "utf8"));
         await pool.query(fs.readFileSync(path.join(__dirname, "../database/migrations/003-booking-workflow.sql"), "utf8"));
         await pool.query(fs.readFileSync(path.join(__dirname, "../database/migrations/006-admin-login-guard.sql"), "utf8"));
+        await pool.query(fs.readFileSync(path.join(__dirname, "../database/migrations/007-admin-mfa.sql"), "utf8"));
         const hash = await hashPassword(password);
         await pool.query("INSERT INTO admin_users(username, password_hash) VALUES ('prueba', $1)", [hash]);
         const reservation = await createPostgresStore(pool).create("2026-11-15", "2026-11-18", {

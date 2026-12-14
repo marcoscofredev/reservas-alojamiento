@@ -7,7 +7,7 @@ const { once } = require("node:events");
 const { createApp } = require("../server");
 const { createMemoryStore } = require("../reservation-store");
 
-function gallery({ supported = true } = {}) {
+function gallery({ supported = true, duplicate = false } = {}) {
     const document = { activeElement: null };
     class Element {
         constructor() { this.handlers = {}; this.dataset = {}; this.disabled = false; this.textContent = ""; this.alt = ""; }
@@ -27,6 +27,13 @@ function gallery({ supported = true } = {}) {
         link.querySelector = () => ({ alt: `Foto real ${index}` });
         return link;
     });
+    if (duplicate) {
+        const repeated = new Element();
+        repeated.href = links[0].href;
+        repeated.dataset.caption = links[0].dataset.caption;
+        repeated.querySelector = links[0].querySelector;
+        links.push(repeated);
+    }
     const dialog = elements["gallery-dialog"];
     if (supported) dialog.showModal = () => { dialog.open = true; };
     dialog.close = () => { dialog.open = false; dialog.handlers.close?.(); };
@@ -54,6 +61,16 @@ test("La galería abre la foto elegida y permite recorrerla con teclado", () => 
     assert.equal(elements["gallery-counter"].textContent, "3 de 3");
     dialog.handlers.keydown({ key: "ArrowLeft", preventDefault() {} });
     assert.equal(elements["gallery-counter"].textContent, "2 de 3");
+});
+
+test("Una foto repetida en portada y galería no se duplica en el recorrido y devuelve el foco", () => {
+    const { elements, links, document } = gallery({ duplicate: true });
+    links[3].click();
+    assert.equal(elements["gallery-counter"].textContent, "1 de 3");
+    elements["gallery-next"].click();
+    assert.equal(elements["gallery-counter"].textContent, "2 de 3");
+    elements["gallery-close"].click();
+    assert.equal(document.activeElement, links[3]);
 });
 
 test("Al cerrar limpia la foto, recupera el foco y permite abrir enlaces en otra pestaña", () => {
@@ -89,7 +106,7 @@ test("Maneja fallos de imagen y distingue un gesto horizontal de uno vertical", 
     assert.equal(dialog.open, false);
 });
 
-test("Las 14 fotos y sus miniaturas existen y se sirven como imágenes", async t => {
+test("Las 12 fotos seleccionadas y sus miniaturas existen y se sirven como imágenes", async t => {
     const app = createApp({ store: createMemoryStore() });
     const server = app.listen(0, "127.0.0.1");
     await once(server, "listening");
@@ -97,8 +114,8 @@ test("Las 14 fotos y sus miniaturas existen y se sirven como imágenes", async t
     const base = `http://127.0.0.1:${server.address().port}`;
     const html = await (await fetch(base)).text();
     const imagePaths = Array.from(html.matchAll(/href="(imagenes\/galeria\/[^"]+\.jpg)" data-gallery/g), match => match[1]);
-    assert.equal(imagePaths.length, 14);
-    assert.equal(new Set(imagePaths).size, 14);
+    assert.equal(imagePaths.length, 12);
+    assert.equal(new Set(imagePaths).size, 12);
     for (const imagePath of imagePaths) {
         for (const url of [imagePath, imagePath.replace(".jpg", "-thumb.jpg")]) {
             const response = await fetch(`${base}/${url}`);

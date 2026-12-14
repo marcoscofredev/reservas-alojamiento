@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
     <title>Administración · El Durazno</title>
+    <link rel="stylesheet" href="/editorial.css">
     <link rel="stylesheet" href="/style.css">
     <link rel="stylesheet" href="/admin.css">
     <script src="/admin-client.js" defer></script>
@@ -30,6 +31,9 @@
                 <input id="admin-username" name="username" autocomplete="username" maxlength="64" required>
                 <label for="admin-password">Contraseña</label>
                 <input id="admin-password" name="password" type="password" autocomplete="current-password" maxlength="128" required>
+                <label for="admin-second-factor">Código de autenticador o recuperación</label>
+                <input id="admin-second-factor" name="secondFactor" autocomplete="one-time-code" maxlength="32" aria-describedby="second-factor-help">
+                <p id="second-factor-help" class="small-note">Completalo si activaste el segundo factor. Si todavía no lo configuraste, dejalo vacío.</p>
                 <button id="login-button" type="submit">Entrar al panel</button>
             </form>
         </section>
@@ -44,6 +48,12 @@
             </div>
             <p class="demo-note">Entorno local y simbólico. Los pagos online se simulan: no hay cobros reales. Los avisos de correo se procesan por separado y no confirman pagos. Confirmá transferencias ficticias para practicar; cuando se activen cobros reales, habrá que comprobar el ingreso en la cuenta del dueño.</p>
             <p id="email-summary" class="small-note" role="status"></p>
+            <details class="admin-tools">
+                <summary>Estado del sistema y seguridad</summary>
+                <p id="system-status" class="small-note" role="status"></p>
+                <ul id="system-events" aria-label="Historial privado de fallos y comprobaciones"></ul>
+                <p class="small-note">El segundo factor se vincula desde la terminal privada con <code>npm.cmd run admin:mfa</code>. La recuperación local está disponible con <code>npm.cmd run admin:mfa:disable</code>. No compartas claves ni códigos.</p>
+            </details>
             <details class="admin-tools">
                 <summary>Tarifas y medios de pago</summary>
                 <form id="settings-form">

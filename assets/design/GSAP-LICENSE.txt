@@ -1,0 +1,2 @@
+GSAP. Copyright GreenSock. License: https://gsap.com/standard-license/
+The original notice is preserved in gsap.min.js.

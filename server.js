@@ -7,7 +7,7 @@ const { mountAdmin } = require("./admin-routes");
 const { createCommerce } = require("./commerce");
 const { mountBookingRoutes } = require("./booking-routes");
 
-function createApp({ store, admin, commerce, security, now = () => new Date() } = {}) {
+function createApp({ store, admin, commerce, security, operations, backupStatus, now = () => new Date() } = {}) {
     if (!store) {
         const pool = require("./database");
         store = createPostgresStore(pool);
@@ -15,8 +15,12 @@ function createApp({ store, admin, commerce, security, now = () => new Date() } 
         if (admin === undefined) admin = { pool, secret: process.env.SESSION_SECRET };
     }
     const app = express();
+    app.locals.operations=operations;
+    app.locals.backupStatus=backupStatus;
+    if(operations)app.use(require('./operations').requestDiagnostics(operations));
     configureSecurity(app, security);
     app.use(express.json({ limit: "4kb" }));
+    require('./design-previews/routes').mountDesignPreviews(app);
     if (commerce && process.env.NODE_ENV === 'production') throw new Error('Los pagos simulados solo se habilitan en el entorno local de pruebas.');
     if (commerce) mountBookingRoutes(app, commerce.bookings, { secret: commerce.secret,workflow:commerce.workflow, now });
     app.locals.emailWorkflow=commerce?.workflow;
@@ -101,11 +105,15 @@ function createApp({ store, admin, commerce, security, now = () => new Date() } 
         res.sendFile("index.html", { root: __dirname });
     });
     app.get(
-        ["/style.css", "/script.js", "/availability.js", "/gallery.js", "/booking-client.js"],
+        ["/style.css", "/editorial.css", "/site-ui.js", "/script.js", "/availability.js", "/gallery.js", "/booking-client.js"],
         function (req, res) {
             res.sendFile(req.path.slice(1), { root: __dirname });
         }
     );
+    const designAssets=['gsap.min.js','utensils.svg','wifi.svg','bed-double.svg','trees.svg'];
+    app.get(designAssets.map(file=>'/assets/design/'+file),(req,res)=>{
+        res.sendFile(req.path.slice('/assets/design/'.length),{root:__dirname+'/assets/design'});
+    });
     app.use("/imagenes", express.static(__dirname + "/imagenes"));
 
     app.use((req, res) => {
@@ -126,7 +134,8 @@ function createApp({ store, admin, commerce, security, now = () => new Date() } 
             res.status(error.status).json({ error: error.publicMessage || 'La solicitud no es válida o el recurso no está disponible.' });
             return;
         }
-        console.error("No se pudo completar la operación:", error.code || error.name);
+        operations?.record('server_error',{requestId:req.requestId,code:error.code});
+        console.error("No se pudo completar la operación:", /^[A-Z0-9_]{2,32}$/.test(error.code||'')?error.code:'SERVER_ERROR');
         res.set("Cache-Control", "no-store");
         res.status(503).json({ error: "No pudimos acceder a las reservas. Intentá nuevamente más tarde." });
     });

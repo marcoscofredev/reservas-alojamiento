@@ -1,5 +1,8 @@
 # Revisión funcional y de seguridad
 
+Actualización del 28 de noviembre de 2026: diagnóstico privado, vigilancia de Gmail, segundo factor TOTP preparado y respaldos locales cifrados automáticos. Ver [la entrega actual y sus límites](backend-seguridad-estabilidad.md). El enrolamiento del dueño sigue pendiente.
+
+
 ## Actualización del 27 de noviembre: retenciones, correo y administrador
 
 La suite actual pasa 100 pruebas. Se aplicaron máximo público de siete noches, verificación de correo previa a retener fechas, códigos de un solo uso con vencimiento e intentos limitados, cuotas persistentes y una solicitud pendiente por dirección verificada. La cola de avisos está cifrada, se integra transaccionalmente y evita reenvíos a ciegas ante resultados inciertos. Las pruebas usan Gmail ficticio; la autorización y el envío real inicial se verificaron por separado, con recepción confirmada por el dueño.

@@ -31,6 +31,8 @@ function showLogin() {
     document.getElementById("admin-user").textContent = "";
     privatePanel.hidden = true;
     document.getElementById('email-summary').textContent='';
+    document.getElementById('system-status').textContent='';
+    document.getElementById('system-events').replaceChildren();
     loginPanel.hidden = false;
 }
 function showPrivate(data) {
@@ -40,12 +42,32 @@ function showPrivate(data) {
     privatePanel.hidden = false;
     loadManagement().catch(error => showMessage(error.message, true));
     loadEmailStatus();
+    loadSystemStatus();
+}
+async function loadSystemStatus(){
+    const target=document.getElementById('system-status');
+    try{
+        const data=await request('/api/admin/diagnostico');
+        const problems=data.operations?.alerts||[];
+        target.textContent=`Segundo factor ${data.mfaEnabled?'activo':'pendiente de vincular'}. ${data.backup?.message||'Respaldo: sin estado disponible.'} ${data.operations?.writeFailed?'Atención: no se puede escribir el registro privado.':`Registro privado: ${problems.length} avisos recientes para revisar.`}`;
+        const history=document.getElementById('system-events');history.replaceChildren();
+        const labels={server_error:'Fallo del servidor',http_failure:'Respuesta de error del servidor',http_rejected:'Solicitud rechazada',login_failed:'Acceso rechazado',login_succeeded:'Acceso aceptado',mail_check_failed:'Revisar conexión del correo',mail_check_ready:'Conexión de correo comprobada',mail_queue_failed:'No se pudo procesar la cola de correo',mail_queue_ready:'Cola de correos recuperada',backup_failed:'Falló el respaldo',backup_ready:'Respaldo comprobado'};
+        const visible=[...problems,...(data.operations?.recent||[]).slice(-10).reverse()];
+        const seen=new Set();
+        for(const event of visible){
+            const key=event.at+event.event;if(seen.has(key))continue;seen.add(key);
+            const item=document.createElement('li');
+            item.textContent=`${new Date(event.at).toLocaleString('es-AR')} — ${labels[event.event]||'Evento del sistema'}${event.requestId?' · Referencia '+event.requestId:''}`;
+            history.append(item);
+        }
+    }catch{target.textContent='No se pudo comprobar el estado del sistema.';}
 }
 async function loadEmailStatus() {
     try {
         const data=await request('/api/admin/correos');
         const names={queued:'en cola',sending:'enviando',sent:'aceptados por Google',failed:'fallidos',uncertain:'para revisar, sin reenvío automático',expired:'vencidos'};
-        document.getElementById('email-summary').textContent=`Correos ${data.enabled?'habilitados':'pausados'}. ${data.summary.map(item=>`${item.count} ${names[item.status]}`).join('; ')}`;
+        const states={ready:'conexión autorizada',not_checked:'conexión todavía no comprobada',reauthorize:'requiere renovar autorización de Google',unavailable:'conexión no disponible',disabled:'envío pausado'};
+        document.getElementById('email-summary').textContent=`Correos ${data.enabled?'habilitados':'pausados'}: ${states[data.health?.state]||'estado desconocido'}. ${data.summary.map(item=>`${item.count} ${names[item.status]}`).join('; ')}`;
     } catch {document.getElementById('email-summary').textContent='No se pudo consultar el estado de los correos.';}
 }
 async function request(url, options = {}) {
@@ -158,15 +180,17 @@ loginForm.addEventListener("submit", async event => {
     try {
         const data = await request("/api/admin/login", {
             method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ username: usernameField.value.trim().toLowerCase(), password: passwordField.value })
+            body: JSON.stringify({ username: usernameField.value.trim().toLowerCase(), password: passwordField.value,secondFactor:document.getElementById('admin-second-factor').value.trim() })
         });
         passwordField.value = "";
+        document.getElementById('admin-second-factor').value='';
         offset = 0;
         showPrivate(data);
         showMessage("");
         await loadReservations();
     } catch (error) {
         passwordField.value = "";
+        document.getElementById('admin-second-factor').value='';
         showMessage(error.message, true);
     } finally {
         button.disabled = false;
@@ -186,7 +210,7 @@ logoutButton.addEventListener("click", async () => {
     }
 });
 filter.addEventListener("change", () => { offset = 0; loadReservations().catch(error => showMessage(error.message, true)); });
-document.getElementById("refresh-reservations").addEventListener("click", () => Promise.all([loadReservations(),loadManagement(),loadEmailStatus()]).catch(error => showMessage(error.message, true)));
+document.getElementById("refresh-reservations").addEventListener("click", () => Promise.all([loadReservations(),loadManagement(),loadEmailStatus(),loadSystemStatus()]).catch(error => showMessage(error.message, true)));
 previous.addEventListener("click", () => { offset = Math.max(0, offset - pageSize); loadReservations().catch(error => showMessage(error.message, true)); });
 next.addEventListener("click", () => { offset += pageSize; loadReservations().catch(error => showMessage(error.message, true)); });
 

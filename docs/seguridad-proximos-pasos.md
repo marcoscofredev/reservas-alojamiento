@@ -1,5 +1,8 @@
 # Seguridad: próximos pasos para El Durazno
 
+Actualización del 28 de noviembre de 2026: diagnóstico privado, vigilancia de Gmail, segundo factor TOTP preparado y respaldos locales cifrados automáticos. Ver [la entrega actual y sus límites](backend-seguridad-estabilidad.md). El enrolamiento del dueño sigue pendiente.
+
+
 Revisión del 27 de noviembre de 2026. Alcance actual: una cabaña, una instancia local, pagos simbólicos. Recomendaciones contrastadas con documentación oficial; no son defensas ya implementadas ni una certificación.
 
 Actualización posterior: ya se implementaron límites persistentes por cuenta, recuperación local que revoca sesiones, verificación de correo antes de retener fechas, máximo público de siete noches, una solicitud pendiente por dirección verificada y cola cifrada de avisos. La suite actual pasa 100 pruebas. La tabla siguiente conserva la propuesta original: MFA/passkeys, alertas de seguridad generales, HTTPS, copias externas y proveedor real siguen pendientes; la cola de avisos de reservas no equivale a monitoreo completo de seguridad. Ver [el estado actual](estado-plan-local.md).

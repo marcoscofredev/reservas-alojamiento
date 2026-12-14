@@ -10,7 +10,7 @@
     const verificationPanel=document.getElementById('verificacion-correo');
     const verificationStatus=document.getElementById('estado-codigo');
     let selectedDates,challenge,proof,verificationRequired=true,codeBusy=false;
-    let current = null, busy = false;
+    let current = null, busy = false, maxNights = null;
     const key = 'durazno-solicitud-local';
     function remember(value) {
         current = value;
@@ -45,6 +45,7 @@
         show(data);
     }
     window.BookingFlow = {
+        get maxNights() { return maxNights; },
         showQuote(quote,dates) {
             if(JSON.stringify(dates)!==JSON.stringify(selectedDates)){challenge=null;proof=null;if(verificationStatus)verificationStatus.textContent='';}
             selectedDates=dates;
@@ -108,7 +109,11 @@
     call('/api/configuracion').then(config=>{
         verificationRequired=config.verificationRequired!==false;
         if(verificationPanel)verificationPanel.hidden=!verificationRequired;
-        if(Number.isInteger(config.maxNights)) document.getElementById('reserva-total').textContent=`Desde la página podés reservar hasta ${config.maxNights} noches. Para estadías más largas, contactanos.`;
+        if(Number.isInteger(config.maxNights) && config.maxNights > 0) {
+            maxNights = config.maxNights;
+            document.getElementById('reserva-total').textContent=`Desde la página podés reservar hasta ${maxNights} noches. Para estadías más largas, contactanos.`;
+            window.dispatchEvent(new Event('booking-limits-updated'));
+        }
         method.querySelector('[value="online"]').disabled=!config.onlineEnabled;
         method.querySelector('[value="transfer"]').disabled=!config.transferEnabled;
         if(!config.onlineEnabled && config.transferEnabled) method.value='transfer';

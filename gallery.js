@@ -1,5 +1,6 @@
 (() => {
-    const links = Array.from(document.querySelectorAll("a[data-gallery]"));
+    const allLinks = Array.from(document.querySelectorAll("a[data-gallery]"));
+    const links = Array.from(new Map(allLinks.map(link => [link.href, link])).values());
     const dialog = document.getElementById("gallery-dialog");
     // Sin soporte de diálogo, los enlaces siguen abriendo la fotografía completa.
     if (!links.length || !dialog || typeof dialog.showModal !== "function") return;
@@ -28,7 +29,8 @@
         if (next.disabled && document.activeElement === next) previous.focus();
         if (previous.disabled && document.activeElement === previous) next.focus();
     }
-    links.forEach((link, position) => {
+    allLinks.forEach(link => {
+        const position = links.findIndex(photo => photo.href === link.href);
         link.addEventListener("click", event => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button > 0) return;
             event.preventDefault();

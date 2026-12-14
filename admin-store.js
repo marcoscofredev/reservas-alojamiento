@@ -3,11 +3,11 @@ const { activeStatusSql } = require('./reservation-state');
 function createAdminStore(pool) {
     return {
         async findUser(username) {
-            const result = await pool.query("SELECT id, username, password_hash, active FROM admin_users WHERE username = $1", [username]);
+            const result = await pool.query("SELECT id, username, password_hash, active, mfa_secret FROM admin_users WHERE username = $1", [username]);
             return result.rows[0];
         },
         async activeUser(id) {
-            const result = await pool.query("SELECT id, username FROM admin_users WHERE id = $1 AND active = TRUE", [id]);
+            const result = await pool.query("SELECT id, username, mfa_secret IS NOT NULL AS mfa_enabled FROM admin_users WHERE id = $1 AND active = TRUE", [id]);
             return result.rows[0];
         },
         async listReservations(status, limit, offset) {

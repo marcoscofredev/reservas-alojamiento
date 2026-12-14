@@ -1,5 +1,8 @@
 # Panel privado de El Durazno
 
+Actualización del 28 de noviembre de 2026: diagnóstico privado, vigilancia de Gmail, segundo factor TOTP preparado y respaldos locales cifrados automáticos. Ver [la entrega actual y sus límites](backend-seguridad-estabilidad.md). El enrolamiento del dueño sigue pendiente.
+
+
 ## Primera configuración
 
 Las tablas de usuarios, sesiones y registro de cancelaciones ya fueron creadas en la base local. No se creó ninguna cuenta automáticamente ni existe una contraseña predeterminada.

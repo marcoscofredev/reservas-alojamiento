@@ -64,6 +64,8 @@ async function loadCalendar(options = {}) {
             if (url.startsWith("/api/disponibilidad?")) {
                 if (options.deferredConsultations) await new Promise(resolve => pendingConsultations.push(resolve));
                 if (options.availabilityFailure) throw new Error("Conexión interrumpida");
+                if (options.availabilityError) return { ok: false, status: options.availabilityError.status,
+                    json: async () => ({ error: options.availabilityError.message }) };
                 const query = new URL(url, "http://localhost").searchParams;
                 const checkIn = query.get("checkIn"), checkOut = query.get("checkOut");
                 return { ok: true, json: async () => options.invalidAvailability ?? {
@@ -92,7 +94,7 @@ async function loadCalendar(options = {}) {
             return { ok: !options.httpError, json: async () => JSON.parse(JSON.stringify(storedReservations)) };
         },
         document: { getElementById: id => elements[id], createElement: () => new Element() },
-        window: { addEventListener(type, callback) { windowHandlers[type] = callback; } }
+        window: { BookingFlow: options.bookingFlow, addEventListener(type, callback) { windowHandlers[type] = callback; } }
     });
     for (const filename of ["availability.js", "script.js"]) {
         vm.runInContext(fs.readFileSync(path.join(__dirname, "..", filename), "utf8"), context);
@@ -239,6 +241,55 @@ test("Solo ofrece crear una reserva después de consultar al servidor, sin crear
     assert.equal(elements["reserva-acciones"].hidden, false);
     assert.ok(requests.some(request => request.url.startsWith("/api/disponibilidad?")));
     assert.equal(requests.filter(request => request.method === "POST").length, 0);
+});
+
+test("El calendario permite siete noches y deshabilita salidas más largas, incluso al cambiar de mes", async () => {
+    const { elements, day, selection, settle } = await loadCalendar({ bookingFlow: { maxNights: 7 } });
+    day("2026-10-27").click();
+    elements["mes-siguiente"].click();
+    assert.equal(day("2026-11-03").disabled, false);
+    assert.equal(day("2026-11-04").disabled, true);
+    assert.match(elements["ayuda-calendario"].textContent, /Máximo de 7 noches/);
+    day("2026-11-04").click();
+    assert.equal(selection.checkOut, "");
+    day("2026-11-03").click();
+    await settle();
+    assert.match(elements["resultado-disponibilidad"].textContent, /7 noches/);
+    assert.equal(elements["reserva-acciones"].hidden, false);
+});
+
+test("Si la configuración llega después de seleccionar, invalida una estadía que excede el máximo", async () => {
+    const bookingFlow = { maxNights: null };
+    const { elements, day, windowHandlers, settle, requests } = await loadCalendar({ bookingFlow });
+    day("2026-10-27").click();
+    elements["mes-siguiente"].click();
+    day("2026-11-04").click();
+    await settle();
+    assert.equal(elements["reserva-acciones"].hidden, false);
+    const before = requests.length;
+    bookingFlow.maxNights = 7;
+    windowHandlers['booking-limits-updated']();
+    await settle();
+    assert.equal(elements["reserva-acciones"].hidden, true);
+    assert.match(elements["resultado-disponibilidad"].textContent, /hasta 7 noches/);
+    assert.equal(requests.length, before);
+});
+
+test("Distingue los rechazos de duración y de cuota de un fallo interno sin permitir guardar", async () => {
+    for (const [status, message, expected] of [
+        [409, 'Las reservas desde la página admiten hasta 7 noches.', /hasta 7 noches/],
+        [429, 'Demasiadas consultas. Esperá unos minutos.', /Esperá unos minutos/],
+        [503, 'Detalle interno que no debe mostrarse.', /No pudimos consultar la disponibilidad/]
+    ]) {
+        const { elements, day, settle } = await loadCalendar({ availabilityError: { status, message } });
+        elements["mes-siguiente"].click();
+        day("2026-11-15").click();
+        day("2026-11-18").click();
+        await settle();
+        assert.match(elements["resultado-disponibilidad"].textContent, expected);
+        assert.equal(elements["resultado-disponibilidad"].dataset.state, "error");
+        assert.equal(elements["reserva-acciones"].hidden, true);
+    }
 });
 test("La selección crea una reserva simulada, refresca las noches y limpia la selección", async () => {
     const { elements, day, selection, settle } = await loadCalendar();

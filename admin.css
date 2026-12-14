@@ -1,3 +1,4 @@
+body>header{border-bottom:1px solid var(--line)}body>header>nav{max-width:1080px;padding:24px;margin:auto;display:flex;justify-content:space-between;gap:24px}.brand{font:26px/1.2 Georgia,serif;text-decoration:none}.brand span{display:block;font:16px/1.5 Arial,sans-serif;margin-top:5px}.admin-main{margin:auto;padding:24px;min-width:0}.admin-main h2{font-size:2rem}.admin-main .small-note{margin:16px 0}
 .admin-main { max-width: 1080px; padding-bottom: 64px; }
 .admin-heading { padding: 32px 0 12px; }
 .admin-heading h1 { font-size: clamp(2.4rem, 5vw, 4rem); margin: 0 0 16px; letter-spacing: -.04em; }
